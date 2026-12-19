@@ -381,6 +381,18 @@ export const NAV: readonly NavSection[] = [
     ],
   },
   {
+    title: "Ιστοσελίδα",
+    // Το περιεχόμενο της Ιστοσελίδας (ADR 0013): Τομείς (Q1), με καρτέλες προς Δουλειές, λογότυπα και Ομάδα.
+    items: [
+      {
+        code: "Q1",
+        label: "Ιστοσελίδα",
+        href: "/app/website/sectors",
+        requires: "website.manage",
+      },
+    ],
+  },
+  {
     title: "Διατομεακά",
     items: [
       {
