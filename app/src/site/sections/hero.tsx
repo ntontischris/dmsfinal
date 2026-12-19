@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import type { SiteReel } from "../content-types";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 import { ArrowIcon } from "./arrow";
@@ -56,12 +57,53 @@ function Timeline() {
   );
 }
 
-export function Hero() {
+// Τα αρχικά timecodes των τριών reels του h34· μετά τα κινεί η συμπεριφορά του hero.
+const REEL_TIMECODES = ["00:00:05:00", "00:00:01:06", "00:00:16:18"] as const;
+
+function HeroReel({ reel, timecode }: { reel: SiteReel; timecode: string }) {
+  return (
+    <figure className="reel">
+      <video
+        data-autoplay=""
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        poster={siteMedia(reel.poster)}
+        aria-label={reel.alt}
+      >
+        <source src={siteMedia(reel.webm)} type="video/webm" />
+        <source src={siteMedia(reel.mp4)} type="video/mp4" />
+      </video>
+      <div className="vf" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="tc" aria-hidden="true">
+        <span className="r">REC</span>
+        <span>{timecode}</span>
+      </div>
+      <figcaption className="cap">
+        <small lang="en">{reel.caption}</small>
+        <strong>{reel.clientName}</strong>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function Hero({ reels }: { reels: readonly SiteReel[] }) {
   return (
     <section className="hero h27-hero" id="top">
       <div className="h27-stage">
         <div className="h27-picture" data-cue="">
-          <div className="reels" aria-label="Στιγμές από γυρίσματα της Devre Media" />
+          <div className="reels" aria-label="Στιγμές από γυρίσματα της Devre Media">
+            {reels.map((reel, i) => (
+              <HeroReel key={reel.slug} reel={reel} timecode={REEL_TIMECODES[i % REEL_TIMECODES.length]} />
+            ))}
+          </div>
           <i className="h27-scrim" aria-hidden="true" />
         </div>
         <div className="wrap h27-bar-top">

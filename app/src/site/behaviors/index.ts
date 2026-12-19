@@ -4,6 +4,7 @@ import { type Cleanup, listen, runAll } from "./dom";
 import { initProgress, initScrollFrame } from "./frame";
 import { initHeroReels, initHeroSize } from "./hero";
 import { initMulticam, initStaticCams } from "./multicam";
+import { initServices } from "./services";
 import { activateFirstSlate, createSlates } from "./slates";
 import { createTimecodes } from "./timecode";
 import { splitQuoteWords } from "./words";
@@ -43,7 +44,14 @@ export function startSiteBehaviors(root: HTMLElement): Cleanup {
   return runAll([
     startBase(root, isReduced),
     initHeroSize(root),
+    initServices(root),
     isReduced ? startReduced(root) : startMotion(root),
     () => root.classList.remove("js", "h27-motion"),
   ]);
+}
+
+// Σελίδα έργου: μόνο το main.js του h34 (μενού, κεφαλίδα, autoplay, εμφάνιση στο scroll).
+export function startCaseBehaviors(root: HTMLElement): Cleanup {
+  const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return runAll([startBase(root, isReduced), () => root.classList.remove("js")]);
 }

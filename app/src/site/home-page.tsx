@@ -1,7 +1,9 @@
 import "./styles/tokens.css";
 import "./styles/fonts.css";
 import "./styles/site.css";
+import "./styles/additions.css";
 
+import type { SiteHome } from "./content-types";
 import { Clients } from "./sections/clients";
 import { Contact } from "./sections/contact";
 import { Hero } from "./sections/hero";
@@ -19,19 +21,19 @@ const ROOT_ID = "dm-site";
 
 // Η αρχική της Ιστοσελίδας: μεταφορά του τελικού prototype h34 (tag h34-final), #289.
 // Όλο το CSS του site ισχύει μόνο μέσα στο .dm-site, ώστε να μην αγγίζει το Kit της εφαρμογής.
-export function HomePage() {
+export function HomePage({ home }: { home: SiteHome }) {
   return (
     <div className="dm-site" id={ROOT_ID}>
       <SiteHeader />
       <main id="main">
-        <Hero />
+        <Hero reels={home.reels} />
         <Showreel />
         <Manifesto />
-        <Work />
-        <Clients />
-        <Services />
+        <Work works={home.works} />
+        <Clients logos={home.logos} />
+        <Services sectors={home.sectors} />
         <Process />
-        <Team />
+        <Team people={home.team} />
         <Contact />
       </main>
       <SiteFooter />
