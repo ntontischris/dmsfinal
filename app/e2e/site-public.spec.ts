@@ -35,7 +35,7 @@ test("φόρμα επικοινωνίας: η υπηρεσία τσεκάρετ�
   await form.locator('input[name="email"]').fill(`site.${run}@istoselida.example.gr`);
   await form.locator('textarea[name="msg"]').fill("Θέλουμε ένα βίντεο για το κατάστημα.");
   await form.locator('button[type="submit"]').click();
-  await expect(page.getByRole("status")).toContainText("Ευχαριστούμε!");
+  await expect(page.locator("#contact").getByRole("status")).toContainText("Ευχαριστούμε!");
 });
 
 test("φόρμα επικοινωνίας: λάθος email δείχνει μήνυμα και κρατά τα πεδία", async ({ page }) => {
@@ -46,6 +46,6 @@ test("φόρμα επικοινωνίας: λάθος email δείχνει μή�
   await form.locator('input[name="email"]').fill("lathos@");
   await form.evaluate((element) => element.setAttribute("novalidate", ""));
   await form.locator('button[type="submit"]').click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(form.getByRole("alert")).toBeVisible();
   await expect(page.locator('#contact input[name="name"]')).toHaveValue("Λάθος Email");
 });
