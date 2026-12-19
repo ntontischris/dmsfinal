@@ -35,6 +35,7 @@ const ADMIN_FILES = new Set([
   "src/modules/knowledge/knowledge-storage.ts",
   "src/modules/agreements/agreement-files.ts",
   "src/modules/settings/logo-storage.ts",
+  "src/modules/website/website-storage.ts",
 ]);
 // Τα `import type` δεν φτάνουν ποτέ στο κώδικα που τρέχει, άρα δεν μετράνε.
 const SPECIFIER = /(?:import|export)(?!\s+type\s)[^"']*?from\s*["']([^"']+)["']|(?:import|require)\(\s*["']([^"']+)["']\s*\)/g;
