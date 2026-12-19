@@ -1,4 +1,4 @@
-import type { SiteSector } from "../content-types";
+import type { SiteSector } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 import { ArrowIcon } from "./arrow";

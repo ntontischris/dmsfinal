@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { SiteReel } from "../content-types";
+import type { SiteReel } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 import { ArrowIcon } from "./arrow";
@@ -73,7 +73,7 @@ function HeroReel({ reel, timecode }: { reel: SiteReel; timecode: string }) {
         poster={siteMedia(reel.poster)}
         aria-label={reel.alt}
       >
-        <source src={siteMedia(reel.webm)} type="video/webm" />
+        {reel.webm ? <source src={siteMedia(reel.webm)} type="video/webm" /> : null}
         <source src={siteMedia(reel.mp4)} type="video/mp4" />
       </video>
       <div className="vf" aria-hidden="true">

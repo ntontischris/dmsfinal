@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { SiteLogo } from "../content-types";
+import type { SiteLogo } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 

@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import type { SiteWork, SiteWorkMedia } from "../content-types";
+import type { SiteWork, SiteWorkMedia } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 

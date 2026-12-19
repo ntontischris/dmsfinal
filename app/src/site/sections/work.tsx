@@ -1,4 +1,4 @@
-import type { SiteWorkCard } from "../content-types";
+import type { SiteWorkCard } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 import { Arrow } from "./arrow";

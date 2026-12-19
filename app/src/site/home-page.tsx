@@ -3,7 +3,7 @@ import "./styles/fonts.css";
 import "./styles/site.css";
 import "./styles/additions.css";
 
-import type { SiteHome } from "./content-types";
+import type { SiteHome } from "@/modules/website";
 import { Clients } from "./sections/clients";
 import { Contact } from "./sections/contact";
 import { Hero } from "./sections/hero";

@@ -1,8 +1,9 @@
+import Link from "next/link";
 import "../styles/tokens.css";
 import "../styles/fonts.css";
 import "../styles/case.css";
 
-import type { SiteWork } from "../content-types";
+import type { SiteWork } from "@/modules/website";
 import { siteMedia } from "../media";
 import { ArrowIcon } from "../sections/arrow";
 import { SiteFooter } from "../sections/site-footer";
@@ -24,7 +25,7 @@ function CaseHero({ work }: { work: SiteWork }) {
     <section className="cs-hero">
       <div className="wrap">
         <p className="crumbs">
-          <a href="/#work">Έργα</a> &nbsp;/&nbsp; {work.clientName}
+          <Link href="/#work">Έργα</Link> &nbsp;/&nbsp; {work.clientName}
         </p>
         <p className="eyebrow" lang="en">
           <span className="rec" aria-hidden="true" />
@@ -142,9 +143,9 @@ function Closing() {
         </p>
         <h2 className="h2">Έχετε κι εσείς ανθρώπους με κάτι να πουν;</h2>
         <div className="actions">
-          <a className="btn btn-cta" href="/#contact">
+          <Link className="btn btn-cta" href="/#contact">
             Ας μιλήσουμε <ArrowIcon />
-          </a>
+          </Link>
         </div>
       </div>
     </section>
@@ -169,7 +170,7 @@ export function CasePage({ work }: { work: SiteWork }) {
               ) : (
                 <SiteImg src={siteMedia(work.cover.key)} alt={work.cover.alt} />
               )}
-              <figcaption>{work.cover.caption}</figcaption>
+              {work.cover.caption ? <figcaption>{work.cover.caption}</figcaption> : null}
             </figure>
           </div>
         </section>

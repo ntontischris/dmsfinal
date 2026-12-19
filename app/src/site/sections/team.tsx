@@ -1,4 +1,4 @@
-import type { SitePerson } from "../content-types";
+import type { SitePerson } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 
