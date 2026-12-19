@@ -1142,6 +1142,12 @@ revoke all on function
 grant execute on function public.website_home(), public.website_work(text), public.website_work_slugs()
   to anon, authenticated;
 
+-- Οι έλεγχοι των στηλών (check) τρέχουν με τον ρόλο που γράφει: το service role (seed, scripts/site-seed.mjs) τους χρειάζεται.
+grant execute on function
+  authz.website_text_ok(text, integer), authz.website_list_ok(text[], integer, integer), authz.website_key_ok(text),
+  authz.website_consent_key_ok(text), authz.website_position_ok(text)
+  to service_role;
+
 grant execute on function
   public.website_manage_list(), public.website_sector_save(jsonb), public.website_work_save(jsonb),
   public.website_work_set_media(uuid, jsonb), public.website_logo_save(jsonb), public.website_team_save(jsonb),

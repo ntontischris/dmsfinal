@@ -1,7 +1,7 @@
 -- Ιστοσελίδα Qα #290: κλειστοί πίνακες, Διαχείριση με website.manage, Συναίνεση δημοσίευσης, δημόσια ανάγνωση.
 -- Φανταστικά δεδομένα· όλα ζουν μέσα στη συναλλαγή.
 begin;
-select plan(72);
+select plan(73);
 
 -- ───────────── Χρήστες ─────────────
 -- a1 Διαχείριση (έχει website.manage) · a2 Πωλήσεις (δεν έχει)
@@ -289,6 +289,11 @@ select is(public.website_upload_slot('consent', 'application/pdf', 1000)->>'buck
   'Τα συνημμένα Συναίνεσης πάνε στο ιδιωτικό bucket');
 select throws_ok($$ select public.website_upload_slot('image', 'image/svg+xml', 1000) $$, 'P0001', null,
   'Μόνο επιτρεπόμενοι τύποι');
+
+-- Το service role γράφει απευθείας (seed): οι έλεγχοι των στηλών πρέπει να τρέχουν και γι' αυτόν.
+select ok(has_function_privilege('service_role', 'authz.website_text_ok(text, integer)', 'execute')
+      and has_function_privilege('service_role', 'authz.website_key_ok(text)', 'execute'),
+  'Το service role τρέχει τους ελέγχους των στηλών');
 
 select * from finish();
 rollback;
