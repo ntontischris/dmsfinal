@@ -230,7 +230,7 @@ select is(public.website_work('alfa')->'deeds', '["Reels", "Vlogs"]'::jsonb, 'Τ
 select lives_ok($$ select public.website_consent_record('work', public.t_id('alfa'), 'revoked', '2026-02-01', 'Ζήτησε να κατέβει') $$,
   'Ανάκληση Συναίνεσης');
 select is(public.website_work('alfa'), null, 'Μετά την ανάκληση η σελίδα κλείνει');
-select is(public.website_work('gama')->'next', null, 'Μόνο ένα case study: κανένα επόμενο');
+select is(public.website_work('gama')->'next', 'null'::jsonb, 'Μόνο ένα case study: κανένα επόμενο');
 select is(
   (select (w->>'isShown')::boolean from jsonb_array_elements(public.website_manage_list()->'works') w where w->>'slug' = 'alfa'),
   false, 'Η Διαχείριση τη βλέπει κρυφή');
