@@ -281,23 +281,29 @@ $$;
 
 -- Τρέχουσα Συναίνεση: η πιο πρόσφατη εγγραφή είναι «given».
 create function authz.website_consent_current(p_kind text, p_id uuid) returns boolean
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select coalesce((
     select c.action = 'given'
       from public.website_consents c
      where c.subject_kind = p_kind and c.subject_id = p_id
      order by c.created_at desc, c.id desc
-     limit 1), false);
+     limit 1), false));
+end;
 $$;
 
 -- Φαίνεται δημόσια μια Δουλειά; (Η βάση ήδη δεν αφήνει is_shown χωρίς Συναίνεση· εδώ ξανά, για ασφάλεια.)
 create function authz.website_work_public(p_id uuid) returns boolean
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select exists (
     select 1 from public.website_works w
-     where w.id = p_id and w.is_shown and (w.is_own_production or authz.website_consent_current('work', w.id)));
+     where w.id = p_id and w.is_shown and (w.is_own_production or authz.website_consent_current('work', w.id))));
+end;
 $$;
 
 -- Ο πίνακας ενός είδους καταχώρισης· null για άγνωστο είδος.
@@ -327,36 +333,45 @@ $$;
 
 -- Χρησιμοποιεί ακόμα κάποια καταχώριση αυτό το κλειδί;
 create function authz.website_key_in_use(p_key text) returns boolean
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select exists (
       select 1 from public.website_works w
        where p_key in (w.card_image_key, w.cover_key, w.cover_mobile_key, w.reel_webm_key, w.reel_mp4_key,
                        w.reel_poster_key))
     or exists (select 1 from public.website_work_media m where p_key in (m.key, m.mp4_key, m.poster_key))
     or exists (select 1 from public.website_logos l where l.image_key = p_key)
-    or exists (select 1 from public.website_team t where t.photo_key = p_key);
+    or exists (select 1 from public.website_team t where t.photo_key = p_key));
+end;
 $$;
 
 -- Από τα κλειδιά που είχε μια καταχώριση, όσα δεν χρησιμοποιούνται πια → για σβήσιμο από τον server.
 create function authz.website_unused_keys(p_keys text[]) returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select coalesce(jsonb_agg(distinct k order by k), '[]'::jsonb)
     from unnest(coalesce(p_keys, '{}')) k
-   where k is not null and not authz.website_key_in_use(k);
+   where k is not null and not authz.website_key_in_use(k));
+end;
 $$;
 
 -- Τα κλειδιά μέσων μιας Δουλειάς (και των μέσων του case study της).
 create function authz.website_work_keys(p_id uuid) returns text[]
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select coalesce((
     select array[w.card_image_key, w.cover_key, w.cover_mobile_key, w.reel_webm_key, w.reel_mp4_key, w.reel_poster_key]
       from public.website_works w where w.id = p_id), '{}')
     || coalesce((
     select array_agg(k) from public.website_work_media m, unnest(array[m.key, m.mp4_key, m.poster_key]) k
-     where m.work_id = p_id), '{}');
+     where m.work_id = p_id), '{}'));
+end;
 $$;
 
 -- Κείμενο από το jsonb: χωρίς κενά στις άκρες, κενό = null.
@@ -409,8 +424,10 @@ end;
 $$;
 
 create function authz.website_consent_json(p_kind text, p_id uuid) returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select jsonb_build_object(
     'isGiven', authz.website_consent_current(p_kind, p_id),
     'history', coalesce((
@@ -420,7 +437,8 @@ as $$
                'recordedByName', (select u.name from public.team_users u where u.user_id = c.recorded_by))
              order by c.created_at desc, c.id desc)
         from public.website_consents c
-       where c.subject_kind = p_kind and c.subject_id = p_id), '[]'::jsonb));
+       where c.subject_kind = p_kind and c.subject_id = p_id), '[]'::jsonb)));
+end;
 $$;
 
 -- ───────────── Κανόνες για όλους (triggers) ─────────────
@@ -587,8 +605,10 @@ $$;
 -- ───────────── Διαχείριση: λίστα ─────────────
 
 create function authz.website_manage_work_json(w public.website_works) returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
+begin
+  return (
   select jsonb_build_object(
     'id', w.id, 'slug', w.slug, 'clientName', w.client_name, 'clientId', w.client_id,
     'isOwnProduction', w.is_own_production, 'isFeatured', w.is_featured, 'industryEl', w.industry_el,
@@ -611,7 +631,8 @@ as $$
         from public.website_work_media m where m.work_id = w.id), '[]'::jsonb),
     'isShown', w.is_shown, 'sortOrder', w.sort_order, 'updatedAt', w.updated_at,
     'updatedByName', (select u.name from public.team_users u where u.user_id = w.updated_by),
-    'consent', authz.website_consent_json('work', w.id));
+    'consent', authz.website_consent_json('work', w.id)));
+end;
 $$;
 
 -- Όλα, και τα κρυφά, με την τρέχουσα Συναίνεση και το ιστορικό της:
