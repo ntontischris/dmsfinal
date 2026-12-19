@@ -598,6 +598,8 @@ await insertPlain("website_sectors", {
 });
 const siteWork = (n, values) => ({
   industry_el: "Δοκιμές", services_el: "Reels", card_image_key: siteImage(n), card_image_alt_el: "Δοκιμαστική κάρτα",
+  // Όλες οι γραμμές με τις ίδιες στήλες: σε μαζική εισαγωγή το PostgREST δίνει null σε όσες λείπουν, όχι το default.
+  is_featured: false, is_own_production: false, is_shown: false, deeds_el: null, shoot_el: null,
   sort_order: n, ...values,
 });
 await insertPlain("website_works", [
