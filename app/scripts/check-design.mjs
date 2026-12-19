@@ -6,7 +6,14 @@ import { report, walk } from "./lib/walk.mjs";
 // Απαγορεύονται χρώματα γραμμένα με το χέρι και η παλέτα του Tailwind (π.χ. bg-red-500).
 // Αρχεία tokens: το globals.css της εφαρμογής, και τα δύο αρχεία tokens της νέας εμφάνισης (Χώροι), αυτούσια από το
 // prototype (globals.css + brand.css), μόνο κάτω από [data-look='spaces']. Κάθε άλλο ported CSS χρησιμοποιεί μόνο tokens.
-const TOKENS_FILES = new Set(["src/app/globals.css", "src/spaces/styles/globals.css", "src/spaces/styles/brand.css"]);
+// Και τα tokens της Ιστοσελίδας (#289): τα χρώματα του h34 μόνο κάτω από το .dm-site, και το theme-color της σελίδας.
+const TOKENS_FILES = new Set([
+  "src/app/globals.css",
+  "src/spaces/styles/globals.css",
+  "src/spaces/styles/brand.css",
+  "src/site/styles/tokens.css",
+  "src/site/styles/theme-color.ts",
+]);
 // Τα email δεν διαβάζουν τα tokens του CSS· τα χρώματα του πρότυπου είναι inline και σταθερά εκεί.
 const EMAIL_TEMPLATES = /^src\/lib\/email\/templates\//;
 // Το ίδιο και τα PDF (react-pdf): τα χρώματά τους ζουν σε ένα αρχείο styles ανά πρότυπο, δίπλα στο πρότυπο.
