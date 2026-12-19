@@ -48,11 +48,11 @@ test("ο Τομέας δημιουργείται κρυφός, ανάβει, σ�
   await page.goto("/app/website/sectors");
   const toggle = shownSwitch(page, SECTOR(P));
   await expect(toggle).not.toBeChecked();
-  await toggle.check();
+  await toggle.click();
   await expect(toggle).toBeChecked();
   await shot(page, "website-sectors");
 
-  await toggle.uncheck();
+  await toggle.click();
   await expect(toggle).not.toBeChecked();
   await deleteRow(page, SECTOR(P));
 });
@@ -82,7 +82,7 @@ test("το λογότυπο ανάβει μόνο με Συναίνεση και
   await expect(history).toContainText("Δόθηκε");
 
   await expect(shown).toBeEnabled();
-  await shown.check();
+  await shown.click();
   await expect(shown).toBeChecked();
 
   await button(page, "Ανάκληση").click();
