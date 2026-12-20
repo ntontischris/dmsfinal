@@ -13,6 +13,9 @@ export const SECTION_LINKS: readonly NavLink[] = [
 
 export const CONTACT_LINK: NavLink = { href: "#contact", label: "Επικοινωνία" };
 
+// Η είσοδος στο DMS· δεν υπάρχει στο h34, ζητήθηκε για τη ζωντανή ιστοσελίδα.
+export const LOGIN_LINK: NavLink = { href: "/login", label: "Είσοδος" };
+
 export const SOCIAL_LINKS: readonly NavLink[] = [
   { href: "https://www.instagram.com/devre_media/", label: "Instagram" },
   { href: "https://www.youtube.com/@DevreMedia/", label: "YouTube" },

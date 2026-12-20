@@ -1,6 +1,8 @@
+import type { SiteSector } from "@/modules/website";
 import { siteMedia } from "../media";
 import { SiteImg } from "../site-img";
 import { ArrowIcon } from "./arrow";
+import { ServiceRows } from "./service-rows";
 
 const POD_FEATURES = [
   { title: "Τρεις κάμερες", text: "Ο ομιλητής πάντα στο κάδρο, και γενικό πλάνο όταν μιλούν όλοι μαζί." },
@@ -58,7 +60,7 @@ function Podcast() {
 }
 
 // Υπηρεσίες: η κεφαλίδα και το podcast είναι σταθερά· οι γραμμές έρχονται από τους Τομείς του DMS (#291).
-export function Services() {
+export function Services({ sectors }: { sectors: readonly SiteSector[] }) {
   return (
     <section className="services" id="services">
       <div className="wrap">
@@ -80,7 +82,7 @@ export function Services() {
             </p>
           </div>
         </div>
-        <div className="svc-list rv" />
+        <ServiceRows sectors={sectors} />
         <Podcast />
       </div>
     </section>
