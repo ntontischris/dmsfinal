@@ -15,7 +15,7 @@ test("από το πλέγμα στο case study και στο επόμενο έ
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Δεύτερη Δοκιμή.");
 });
 
-test("Δουλειά χωρίς Συναίνεση: ούτε στο πλέγμα ούτε σελίδα", async ({ page }) => {
+test("κρυφή Δουλειά: ούτε στο πλέγμα ούτε σελίδα", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".work-grid")).not.toContainText("Κρυφή Δοκιμή");
   const response = await page.goto("/work/e2e-krifi");

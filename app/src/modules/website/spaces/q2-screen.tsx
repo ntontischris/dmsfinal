@@ -55,7 +55,6 @@ function WorkAccess({ work }: { work: ManagedWork }) {
       <ShownCard
         kind="work"
         row={workRow(work)}
-        lockedText="Ανάβει μόνο με Συναίνεση δημοσίευσης: κατέγραψέ την παρακάτω."
       />
       {work.isOwnProduction ? (
         <p className="note">

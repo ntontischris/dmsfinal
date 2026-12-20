@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  logoRow, manifestFiles, parseManifest, shouldShow, storageKey, workMediaRows, workRow,
+  logoRow, manifestFiles, parseManifest, storageKey, workMediaRows, workRow,
 } from "./site-seed-plan.mjs";
 
 const example = () => JSON.parse(readFileSync(new URL("../site-content.example.json", import.meta.url), "utf8"));
@@ -64,12 +64,5 @@ describe("rows", () => {
   it("should keep a text-only logo without image fields", () => {
     const logo = parseManifest(example()).logos[1];
     expect(logoRow(logo, keyOf)).toMatchObject({ image_key: null, image_width: null, display_width: null });
-  });
-
-  it("should show only consented entries or own productions", () => {
-    const manifest = parseManifest(example());
-    expect(shouldShow(manifest.works[0])).toBe(true);
-    expect(shouldShow(manifest.logos[0])).toBe(false);
-    expect(shouldShow({ isOwnProduction: true, consent: null })).toBe(true);
   });
 });

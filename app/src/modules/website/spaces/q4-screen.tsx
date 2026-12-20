@@ -39,7 +39,6 @@ function CardPage({
           <ShownCard
             kind="team"
             row={personRow(card)}
-            lockedText="Ανάβει μόνο με τη Συναίνεση του ίδιου του ανθρώπου."
           />
           <ConsentBlock
             kind="team"

@@ -82,15 +82,12 @@ describe("statusOf και reasonOf", () => {
   it("όλα έτοιμα: φαίνεται και στα αγγλικά", () => {
     expect(sectorRow(sector()).status).toBe("Φαίνεται και στα αγγλικά");
     expect(
-      reasonOf({ isShown: true, isConsentMissing: false, hasEn: true }),
+      reasonOf({ isShown: true, hasEn: true }),
     ).toBe("τίποτα δεν λείπει");
   });
 
-  it("λογότυπο χωρίς Συναίνεση δεν φαίνεται, ούτε αναμμένο", () => {
-    const row = logoRow(logo({ consent: noConsent }));
-    expect(row.isConsentMissing).toBe(true);
-    expect(row.status).toBe("Δεν φαίνεται");
-    expect(row.reason).toBe("χωρίς Συναίνεση");
+  it("λογότυπο χωρίς Συναίνεση φαίνεται: η Συναίνεση είναι προαιρετική", () => {
+    expect(logoRow(logo({ consent: noConsent })).status).toBe("Φαίνεται και στα αγγλικά");
   });
 
   it("το λογότυπο είναι ίδιο και στις δύο γλώσσες", () => {
@@ -102,7 +99,7 @@ describe("statusOf και reasonOf", () => {
       "Φαίνεται στα ελληνικά",
     );
     expect(
-      statusOf({ isShown: false, isConsentMissing: true, hasEn: false }),
+      statusOf({ isShown: false, hasEn: false }),
     ).toBe("Δεν φαίνεται");
   });
 });

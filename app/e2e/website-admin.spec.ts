@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { control } from "./catalogue-parts";
 import { button, project, shot, signIn, tableRow } from "./sales-parts";
 
-// Διαχείριση Ιστοσελίδας (Q1–Q4) από άκρη σε άκρη (#290): Τομέας και λογότυπο με Συναίνεση. Ο Ιδιοκτήτης έχει
+// Διαχείριση Ιστοσελίδας (Q1–Q4) από άκρη σε άκρη (#290): Τομέας, και λογότυπο με προαιρετική Συναίνεση. Ο Ιδιοκτήτης έχει
 // «Διαχειρίζεται Ιστοσελίδα». Σειριακά, χωρίς retries· τα δύο projects μοιράζονται μία βάση, γι' αυτό κάθε όνομα
 // έχει το project. Καμία σταθερή ημερομηνία: η Συναίνεση παίρνει τη σημερινή, που προσυμπληρώνει η φόρμα.
 test.describe.configure({ mode: "serial", retries: 0 });
@@ -57,7 +57,7 @@ test("ο Τομέας δημιουργείται κρυφός, ανάβει, σ�
   await deleteRow(page, SECTOR(P));
 });
 
-test("το λογότυπο ανάβει μόνο με Συναίνεση και σβήνει με την ανάκλησή της", async ({
+test("το λογότυπο ανάβει χωρίς Συναίνεση και σβήνει με μια καταγεγραμμένη ανάκληση", async ({
   page,
 }) => {
   const P = project();
@@ -70,10 +70,8 @@ test("το λογότυπο ανάβει μόνο με Συναίνεση και
   await expect(page).toHaveURL(/\?item=[0-9a-f-]{36}$/);
 
   const shown = page.getByRole("switch", { name: SHOWN });
-  await expect(shown).toBeDisabled();
-  await expect(
-    page.getByText("Κλειδωμένο: λείπει Συναίνεση").first(),
-  ).toBeVisible();
+  await shown.click();
+  await expect(shown).toBeChecked();
 
   const record = page.getByRole("form", { name: "Καταγραφή Συναίνεσης" });
   await control(record, "Πώς δόθηκε").fill("Γραπτά, με email στο γραφείο.");
@@ -81,17 +79,12 @@ test("το λογότυπο ανάβει μόνο με Συναίνεση και
   const history = page.getByRole("list", { name: "Ιστορικό Συναίνεσης" });
   await expect(history).toContainText("Δόθηκε");
 
-  await expect(shown).toBeEnabled();
-  await shown.click();
-  await expect(shown).toBeChecked();
-
   await button(page, "Ανάκληση").click();
   const revoke = page.getByRole("form", { name: "Ανάκληση Συναίνεσης" });
   await control(revoke, "Πώς ανακλήθηκε").fill("Τηλεφωνικά.");
   await button(revoke, "Ανάκληση τώρα").click();
   await expect(history).toContainText("Ανακλήθηκε");
   await expect(shown).not.toBeChecked();
-  await expect(shown).toBeDisabled();
 
   await page.goto("/app/website/logos");
   await deleteRow(page, LOGO(P));

@@ -32,7 +32,6 @@ function LogoPage({ logo }: { logo?: ManagedLogo }) {
           <ShownCard
             kind="logo"
             row={logoRow(logo)}
-            lockedText="Ανάβει μόνο με Συναίνεση δημοσίευσης: κατέγραψέ την παρακάτω."
           />
           <ConsentBlock
             kind="logo"

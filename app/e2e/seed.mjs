@@ -589,7 +589,7 @@ for (const P of ["desktop", "mobile"]) {
 console.log("seed: Αλλαγή κωδικού");
 
 // ───────────── Ιστοσελίδα: φανταστικό περιεχόμενο για το e2e/site-public.spec.ts ─────────────
-// Δύο δικές μας παραγωγές δημοσιευμένες (δεν θέλουν Συναίνεση) και μία Δουλειά πελάτη χωρίς Συναίνεση, κρυφή.
+// Δύο δικές μας παραγωγές δημοσιευμένες και μία Δουλειά πελάτη κρυφή.
 // Τα κλειδιά δείχνουν σε αρχεία που δεν υπάρχουν στο CI: μετράει η δομή, όχι οι εικόνες.
 const siteImage = (n) => `img/00000000-0000-4000-8000-${String(n).padStart(12, "0")}.jpg`;
 await insertPlain("website_sectors", {
@@ -613,7 +613,7 @@ await insertPlain("website_works", [
     lead_el: "Άλλη μία φανταστική ιστορία.", cover_key: siteImage(12), cover_alt_el: "Δεύτερο εξώφυλλο",
   }),
   siteWork(3, {
-    slug: "e2e-krifi", client_name: "Κρυφή Δοκιμή", lead_el: "Δεν φαίνεται χωρίς Συναίνεση.",
+    slug: "e2e-krifi", client_name: "Κρυφή Δοκιμή", lead_el: "Δεν φαίνεται, είναι κρυφή.",
     cover_key: siteImage(13), cover_alt_el: "Κρυφό εξώφυλλο",
   }),
 ]);

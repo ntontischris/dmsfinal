@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
 import {
-  logoRow, manifestFiles, parseManifest, sectorRow, shouldShow, storageKey, teamRow, workMediaRows, workRow,
+  logoRow, manifestFiles, parseManifest, sectorRow, storageKey, teamRow, workMediaRows, workRow,
 } from "./lib/site-seed-plan.mjs";
 
 const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif",
@@ -39,12 +39,11 @@ function loadContent(dir) {
 }
 
 function printPlan({ manifest, keys }) {
-  const hidden = (list) => list.filter((entry) => !shouldShow(entry)).length;
   console.log(`Αρχεία: ${keys.size}`);
   console.log(`Τομείς: ${manifest.sectors.length}`);
-  console.log(`Δουλειές: ${manifest.works.length} (κρυφές χωρίς Συναίνεση: ${hidden(manifest.works)})`);
-  console.log(`Λογότυπα: ${manifest.logos.length} (κρυφά: ${hidden(manifest.logos)})`);
-  console.log(`Ομάδα: ${manifest.team.length} (κρυφές: ${hidden(manifest.team)})`);
+  console.log(`Δουλειές: ${manifest.works.length}`);
+  console.log(`Λογότυπα: ${manifest.logos.length}`);
+  console.log(`Ομάδα: ${manifest.team.length}`);
 }
 
 function connect(target) {
@@ -105,14 +104,14 @@ async function seedWork(db, work, keyOf) {
   const media = workMediaRows(work, keyOf).map((m) => ({ ...m, work_id: id }));
   if (media.length) must(await db.from("website_work_media").insert(media), `${work.slug} μέσα`);
   await recordConsent(db, "work", id, work.consent);
-  must(await db.from("website_works").update({ is_shown: shouldShow(work) }).eq("id", id), work.slug);
+  must(await db.from("website_works").update({ is_shown: true }).eq("id", id), work.slug);
 }
 
 async function seedNamed(db, { table, column, kind, entries, toRow, keyOf }) {
   for (const entry of entries) {
     const id = await saveByName(db, table, column, toRow(entry, keyOf));
     await recordConsent(db, kind, id, entry.consent);
-    must(await db.from(table).update({ is_shown: shouldShow(entry) }).eq("id", id), table);
+    must(await db.from(table).update({ is_shown: true }).eq("id", id), table);
   }
 }
 
