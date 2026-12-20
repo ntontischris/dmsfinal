@@ -1,0 +1,8 @@
+/* Ό,τι χρειάζεται η Ιστοσελίδα πέρα από το CSS του h34 (site.css, που βγαίνει αυτόματα και δεν αλλάζει με το χέρι). */
+
+/* Honeypot της φόρμας ενδιαφέροντος: εκτός οθόνης, ποτέ ορατό. */
+.dm-site .form-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* Φιλικό μήνυμα όταν η αποστολή δεν πέτυχε· τα πεδία μένουν συμπληρωμένα. */
+.dm-site .form-problem { margin: 0; padding: 14px 16px; border: 1.5px solid var(--rec); border-radius: 14px; font-size: 14px; line-height: 1.5; color: var(--white); }
+.dm-site .form-problem a { color: var(--peri); border-bottom: 1.5px solid var(--peri); }

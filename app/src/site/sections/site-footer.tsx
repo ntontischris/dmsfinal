@@ -1,13 +1,14 @@
 import { SiteImg } from "../site-img";
 import { CONTACT_LINK, SECTION_LINKS, SOCIAL_LINKS, STUDIO } from "./nav-links";
 
-export function SiteFooter() {
+// Στην αρχική οι σύνδεσμοι είναι άγκυρες· στις σελίδες έργων δείχνουν στην αρχική (base = "/").
+export function SiteFooter({ base = "" }: { base?: "" | "/" }) {
   return (
     <footer>
       <div className="wrap">
         <div className="f-grid">
           <div>
-            <a className="logo" href="#top" aria-label="Devre Media, αρχική">
+            <a className="logo" href={base || "#top"} aria-label="Devre Media, αρχική">
               <SiteImg src="/site/logo-horizontal.svg" alt="Devre Media" width={160} height={56} />
             </a>
             <p className="intro">Video production και social entertainment από την Καλαμαριά της Θεσσαλονίκης.</p>
@@ -17,7 +18,7 @@ export function SiteFooter() {
             <ul>
               {[...SECTION_LINKS, CONTACT_LINK].map((link) => (
                 <li key={link.href}>
-                  <a href={link.href}>{link.label}</a>
+                  <a href={base + link.href}>{link.label}</a>
                 </li>
               ))}
             </ul>

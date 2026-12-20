@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { getSiteHome } from "@/modules/website";
 import { HomePage } from "@/site/home-page";
 import { SITE_THEME_COLOR } from "@/site/styles/theme-color";
 
@@ -16,6 +17,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: SITE_THEME_COLOR };
 
-export default function Page() {
-  return <HomePage />;
+// Στατική αρχική· ξαναχτίζεται όταν αλλάζει το περιεχόμενο της Ιστοσελίδας (revalidatePath) ή το αργότερο σε 5′.
+export const revalidate = 300;
+
+export default async function Page() {
+  return <HomePage home={await getSiteHome()} />;
 }

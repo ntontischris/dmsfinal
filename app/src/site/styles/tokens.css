@@ -1,6 +1,7 @@
-/* Ιστοσελίδα (#289): τα χρώματα του h34 (Brand Guidelines §3), μόνο κάτω από το .dm-site.
+/* Ιστοσελίδα (#289): τα χρώματα του h34 (Brand Guidelines §3), μόνο κάτω από το .dm-site (αρχική) και το .dm-case (σελίδες έργων).
    Είναι αρχείο tokens (scripts/check-design.mjs): μόνο εδώ γράφονται χρώματα με το χέρι. */
-.dm-site {
+.dm-site,
+.dm-case {
   --butter: #EBD68E;
   --deep: #0F192B;
   --line: rgba(163,177,241,.22);
@@ -41,6 +42,7 @@
 }
 
 /* Το φόντο της σελίδας γύρω από το site (overscroll, κενά) μένει Midnight. */
-body:has(> .dm-site) {
+body:has(> .dm-site),
+body:has(> .dm-case) {
   background: #060D14;
 }
