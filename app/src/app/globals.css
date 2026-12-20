@@ -93,6 +93,7 @@
   color: var(--muted-foreground);
 }
 
+/* Η Ιστοσελίδα (.dm-site) έχει τη δική της στατική εκδοχή για μειωμένη κίνηση, όπως το h34. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  :not(.dm-site, .dm-site *), :not(.dm-site *)::before, :not(.dm-site *)::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
