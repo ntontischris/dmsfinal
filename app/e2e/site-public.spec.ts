@@ -49,3 +49,11 @@ test("φόρμα επικοινωνίας: λάθος email δείχνει μή�
   await expect(form.getByRole("alert")).toBeVisible();
   await expect(page.locator('#contact input[name="name"]')).toHaveValue("Λάθος Email");
 });
+
+test("το «Είσοδος» της κεφαλίδας ανοίγει την Είσοδο του DMS", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.locator(".menu-btn");
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("link", { name: "Είσοδος", exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/login$/);
+});

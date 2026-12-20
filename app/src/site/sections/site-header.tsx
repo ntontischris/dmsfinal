@@ -1,6 +1,8 @@
+import Link from "next/link";
+
 import { SiteImg } from "../site-img";
 import { ArrowIcon } from "./arrow";
-import { CONTACT_LINK, SECTION_LINKS } from "./nav-links";
+import { CONTACT_LINK, LOGIN_LINK, SECTION_LINKS } from "./nav-links";
 
 // Η κεφαλίδα της αρχικής, και (isCase) των σελίδων έργων του h34: χωρίς timecode και μπάρα προόδου, με συνδέσμους στην αρχική.
 export function SiteHeader({ isCase = false }: { isCase?: boolean }) {
@@ -28,6 +30,9 @@ export function SiteHeader({ isCase = false }: { isCase?: boolean }) {
                   <a href={base + link.href}>{link.label}</a>
                 </li>
               ))}
+              <li>
+                <Link href={LOGIN_LINK.href}>{LOGIN_LINK.label}</Link>
+              </li>
             </ul>
           </nav>
           <a className="btn btn-cta btn-sm" href={`${base}#contact`}>
@@ -49,6 +54,7 @@ export function SiteHeader({ isCase = false }: { isCase?: boolean }) {
             {link.label}
           </a>
         ))}
+        <Link href={LOGIN_LINK.href}>{LOGIN_LINK.label}</Link>
       </nav>
     </>
   );
