@@ -117,6 +117,9 @@ export const SPACES: readonly Space[] = [
       "O8",
       "KIT",
       "N3",
+      "Q2",
+      "Q3",
+      "Q4",
     ],
   },
   {
@@ -182,6 +185,9 @@ const SUBPAGES: Readonly<Record<string, string>> = {
   O6: "O1",
   O7: "O1",
   K3: "O1",
+  Q2: "Q1",
+  Q3: "Q1",
+  Q4: "Q1",
 };
 
 // Σύντομες ετικέτες για καρτέλες και φίλτρα· ο πλήρης τίτλος μένει στην αναζήτηση.
@@ -224,6 +230,7 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   J3: "Μηνύματα",
   N4: "Ρόλοι και Δικαιώματα",
   O8: "Ενσωματώσεις",
+  Q1: "Ιστοσελίδα",
 };
 
 export const shortLabel = (code: string): string | undefined =>

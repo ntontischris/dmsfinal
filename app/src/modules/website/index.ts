@@ -44,3 +44,8 @@ export {
   requestSiteUpload,
   setShown,
 } from "./actions-entries";
+// Οι οθόνες Διαχείρισης Q1–Q4 στη νέα εμφάνιση.
+export { SpacesWebsiteSectors } from "./spaces/q1-screen";
+export { SpacesWebsiteWork } from "./spaces/q2-screen";
+export { SpacesWebsiteLogos } from "./spaces/q3-screen";
+export { SpacesWebsiteTeam } from "./spaces/q4-screen";
