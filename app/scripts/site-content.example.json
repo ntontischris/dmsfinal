@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "sectors": [
+    { "slug": "corporate-videos", "name": "Corporate Videos", "intro": "Φανταστικό κείμενο για τον τομέα.", "graphic": "play", "order": 1 }
+  ],
+  "works": [
+    {
+      "slug": "fantastiki-etaireia",
+      "clientName": "Φανταστική Εταιρεία",
+      "industry": "Λιανική",
+      "services": "Reels",
+      "summary": "Ένα φανταστικό έργο.",
+      "isFeatured": true,
+      "isOwnProduction": false,
+      "order": 1,
+      "card": { "key": "works/fantastiki-etaireia/card.jpg", "alt": "Φανταστική κάρτα", "position": "50% 40%" },
+      "lead": "Η φανταστική ιστορία του έργου.",
+      "description": "Μια φανταστική περιγραφή για τις μηχανές αναζήτησης.",
+      "deeds": ["Γύρισμα", "Μοντάζ"],
+      "shootDate": "2026-03-01",
+      "cover": { "key": "works/fantastiki-etaireia/cover.jpg", "mobileKey": null, "alt": "Φανταστικό εξώφυλλο", "caption": null },
+      "brief": null,
+      "shoot": "Ένα φανταστικό γύρισμα.",
+      "results": null,
+      "gallery": [{ "key": "works/fantastiki-etaireia/gallery-1.jpg", "alt": "Φανταστικό καρέ" }],
+      "bts": [
+        { "kind": "video", "key": "works/fantastiki-etaireia/bts-1.webm", "mp4": "works/fantastiki-etaireia/bts-1.mp4", "poster": "works/fantastiki-etaireia/bts-1.jpg", "alt": "Φανταστικό backstage" }
+      ],
+      "reel": null,
+      "consent": { "givenOn": "2026-03-10", "how": "Φανταστικό email έγκρισης από τον υπεύθυνο marketing" }
+    }
+  ],
+  "logos": [
+    { "name": "Φανταστική Εταιρεία", "key": "logos/fantastiki.png", "width": 400, "height": 120, "displayWidth": 150, "order": 1, "consent": null },
+    { "name": "Μόνο Όνομα", "key": null, "width": null, "height": null, "displayWidth": null, "order": 2, "consent": null }
+  ],
+  "team": [
+    { "name": "Φανταστικό Πρόσωπο", "title": "Director", "key": "team/person-1.jpg", "focus": null, "isWide": false, "order": 1, "consent": null }
+  ]
+}

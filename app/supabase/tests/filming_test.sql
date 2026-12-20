@@ -603,7 +603,9 @@ select is(
   2, 'Εφαρμογή Προτύπου: όσοι είναι απασχολημένοι παραλείπονται και λέγονται'
 );
 select is(jsonb_array_length(public.filming_view(current_setting('t.x13')::uuid) -> 'crew'), 0, 'Μετά από παράλειψη όλων, το Συνεργείο μένει κενό');
-select set_config('t.x14', public.filming_create(current_setting('t.a')::uuid, public.t_at(12, time '10:00'), 1, current_setting('t.reel')::uuid, null, null)::text, true);
+-- Τα Γυρίσματα της μετάθεσης μένουν στην Περίοδο 1 (t_in_p1) όποια μέρα του μήνα κι αν τρέχει το τεστ: αλλιώς το «σήμερα + 12»
+-- πέφτει κάποιες μέρες σε φρέσκια Περίοδο, όπου οι 12 ώρες χωράνε στο υπόλοιπο. Στην κομμένη μέρα χωρίζονται με την ώρα.
+select set_config('t.x14', public.filming_create(current_setting('t.a')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 12, 10), 1, current_setting('t.reel')::uuid, null, null)::text, true);
 select is(
   jsonb_array_length(public.filming_crew_apply_template(current_setting('t.x14')::uuid, current_setting('t.tpl')::uuid) -> 'skipped'),
   0, 'Εφαρμογή Προτύπου σε ελεύθερο Γύρισμα δεν παραλείπει κανέναν'
@@ -675,15 +677,15 @@ select throws_ok($$ select public.equipment_item_view(current_setting('t.cam1'):
 
 -- ───────────── Μετάθεση: διάρκεια, σύγκρουση Συνεργείου, νέο μέλος, χωρίς καύση ─────────────
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
-select lives_ok($$ select public.filming_reschedule(current_setting('t.x14')::uuid, public.t_at(12, time '10:00'), 12) $$, 'Η μετάθεση αλλάζει μόνο τη διάρκεια');
+select lives_ok($$ select public.filming_reschedule(current_setting('t.x14')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 12, 10), 12) $$, 'Η μετάθεση αλλάζει μόνο τη διάρκεια');
 select is((select public.filming_view(current_setting('t.x14')::uuid) ->> 'isExtra'), 'true', 'Μεγαλύτερη διάρκεια πέρα από το υπόλοιπο κάνει το Γύρισμα έξτρα');
-select lives_ok($$ select public.filming_reschedule(current_setting('t.x14')::uuid, public.t_at(12, time '10:00'), 1) $$, 'Επιστροφή στη μία ώρα');
+select lives_ok($$ select public.filming_reschedule(current_setting('t.x14')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 12, 10), 1) $$, 'Επιστροφή στη μία ώρα');
 select is((select public.filming_view(current_setting('t.x14')::uuid) ->> 'isExtra'), 'false', 'Με τη μία ώρα το Γύρισμα ξαναγίνεται κανονικό');
-select set_config('t.q', public.filming_create(current_setting('t.a')::uuid, public.t_at(13, time '10:00'), 1, current_setting('t.reel')::uuid, null, null)::text, true);
-select lives_ok($$ select public.filming_crew_set(current_setting('t.q')::uuid, array['00000000-0000-0000-0000-0000000000e7']::uuid[]) $$, 'Το μέλος του Συνεργείου είναι ελεύθερο την ημέρα 13');
-select throws_ok($$ select public.filming_reschedule(current_setting('t.q')::uuid, public.t_at(12, time '10:30'), 1) $$, 'P0001', 'Το άτομο Μαρία έχει άλλο Γύρισμα αυτή την ώρα', 'Μετάθεση πάνω σε μέλος του Συνεργείου με άλλο Γύρισμα μπλοκάρει');
+select set_config('t.q', public.filming_create(current_setting('t.a')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 13, 14), 1, current_setting('t.reel')::uuid, null, null)::text, true);
+select lives_ok($$ select public.filming_crew_set(current_setting('t.q')::uuid, array['00000000-0000-0000-0000-0000000000e7']::uuid[]) $$, 'Το μέλος του Συνεργείου είναι ελεύθερο στο δεύτερο Γύρισμα');
+select throws_ok($$ select public.filming_reschedule(current_setting('t.q')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 12, 10) + interval '30 minutes', 1) $$, 'P0001', 'Το άτομο Μαρία έχει άλλο Γύρισμα αυτή την ώρα', 'Μετάθεση πάνω σε μέλος του Συνεργείου με άλλο Γύρισμα μπλοκάρει');
 reset role;
-update public.filmings set starts_at = public.t_at(12, time '10:30') where id = current_setting('t.q')::uuid;
+update public.filmings set starts_at = public.t_in_p1(current_setting('t.a')::uuid, 12, 10) + interval '30 minutes' where id = current_setting('t.q')::uuid;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
 select lives_ok(
@@ -696,7 +698,7 @@ update public.agreements set no_show_burns = false where id = current_setting('t
 set local session_replication_role = 'origin';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
-select set_config('t.nf', public.filming_create(current_setting('t.a')::uuid, public.t_at(14, time '10:00'), 1, current_setting('t.reel')::uuid, null, null)::text, true);
+select set_config('t.nf', public.filming_create(current_setting('t.a')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 14, 16), 1, current_setting('t.reel')::uuid, null, null)::text, true);
 select lives_ok($$ select public.filming_mark_no_show(current_setting('t.nf')::uuid) $$, 'Η ομάδα σημειώνει «δεν έγινε» σε Συμφωνία χωρίς καύση');
 select is((select public.filming_view(current_setting('t.nf')::uuid) ->> 'burned'), 'false', 'Με τους Όρους που δεν καίνε, το «δεν έγινε» δεν καίει Παροχή');
 
@@ -908,7 +910,7 @@ select throws_ok($$ select public.filming_cancel(current_setting('t.x14')::uuid,
 select throws_ok($$ select public.filming_client_cancel(current_setting('t.x14')::uuid, null) $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν ακυρώνει ως Πελάτης');
 select throws_ok($$ select public.filming_request_cancel(current_setting('t.x14')::uuid, 'Λόγος') $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν στέλνει αίτημα ακύρωσης');
 select throws_ok($$ select public.filming_decide_cancel_request(current_setting('t.x14')::uuid, true, null) $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν αποφασίζει αίτημα');
-select throws_ok($$ select public.filming_reschedule(current_setting('t.x14')::uuid, public.t_at(12, time '10:00'), 1) $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν μετατίθεται');
+select throws_ok($$ select public.filming_reschedule(current_setting('t.x14')::uuid, public.t_in_p1(current_setting('t.a')::uuid, 12, 10), 1) $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν μετατίθεται');
 select throws_ok($$ select public.filming_mark_done(current_setting('t.x14')::uuid, 1) $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν σημειώνει «έγινε»');
 select throws_ok($$ select public.filming_mark_no_show(current_setting('t.x14')::uuid) $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν σημειώνει «δεν έγινε»');
 select throws_ok($$ select public.filming_undo_outcome(current_setting('t.x14')::uuid, 'Λόγος') $$, '42501', 'Δεν έχεις Δικαίωμα για αυτή την ενέργεια', 'Ο Λογιστής δεν αναιρεί έκβαση');

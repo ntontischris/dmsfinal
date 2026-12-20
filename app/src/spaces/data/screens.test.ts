@@ -59,8 +59,17 @@ describe("isCodeVisible: από τα Δικαιώματα του NAV", () => {
   });
 
   it("κωδικός του prototype χωρίς σελίδα δεν φαίνεται ποτέ", () => {
-    expect(isCodeVisible("Q2", () => true)).toBe(false);
-    expect(isCodeVisible("Q1", () => true)).toBe(false);
+    expect(isCodeVisible("R2", () => true)).toBe(false);
+    expect(isCodeVisible("R4", () => true)).toBe(false);
+  });
+
+  it("η Ιστοσελίδα (Q1–Q4) φαίνεται μόνο με «Διαχειρίζεται Ιστοσελίδα»", () => {
+    const website = (requirement: string) =>
+      requirement === "team" || requirement === "website.manage";
+    expect(isCodeVisible("Q1", website)).toBe(true);
+    expect(isCodeVisible("Q3", website)).toBe(true);
+    expect(isCodeVisible("Q2", onlyClients)).toBe(false);
+    expect(codeOfPath("/app/website/logos")).toBe("Q3");
   });
 });
 
