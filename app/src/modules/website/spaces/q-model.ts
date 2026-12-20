@@ -12,18 +12,16 @@ import type {
 
 export type PublishStatus =
   "Δεν φαίνεται" | "Φαίνεται στα ελληνικά" | "Φαίνεται και στα αγγλικά";
-export type Blocker = "κρυφή" | "χωρίς Συναίνεση" | "χωρίς αγγλικό";
+export type Blocker = "κρυφή" | "χωρίς αγγλικό";
 
 export interface Visibility {
   isShown: boolean;
-  isConsentMissing: boolean;
   hasEn: boolean;
 }
 
 const blockersOf = (entry: Visibility, lang: "el" | "en"): readonly Blocker[] =>
   [
     !entry.isShown && ("κρυφή" as const),
-    entry.isConsentMissing && ("χωρίς Συναίνεση" as const),
     lang === "en" && !entry.hasEn && ("χωρίς αγγλικό" as const),
   ].filter((blocker): blocker is Blocker => blocker !== false);
 
@@ -47,27 +45,22 @@ const has = (value: string | null): boolean =>
 
 export const sectorVisibility = (sector: ManagedSector): Visibility => ({
   isShown: sector.isShown,
-  isConsentMissing: false,
   hasEn: has(sector.nameEn) && has(sector.introEn),
 });
 
-// Η δική μας παραγωγή δεν έχει Πελάτη, άρα δεν θέλει Συναίνεση.
 export const workVisibility = (work: ManagedWork): Visibility => ({
   isShown: work.isShown,
-  isConsentMissing: !work.isOwnProduction && !work.consent.isGiven,
   hasEn: has(work.summaryEn) && (work.leadEl === null || has(work.leadEn)),
 });
 
 // Το λογότυπο είναι ίδιο και στις δύο γλώσσες.
 export const logoVisibility = (logo: ManagedLogo): Visibility => ({
   isShown: logo.isShown,
-  isConsentMissing: !logo.consent.isGiven,
   hasEn: true,
 });
 
 export const personVisibility = (person: ManagedPerson): Visibility => ({
   isShown: person.isShown,
-  isConsentMissing: !person.consent.isGiven,
   hasEn: has(person.titleEn),
 });
 

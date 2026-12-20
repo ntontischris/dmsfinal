@@ -136,12 +136,13 @@ select public.t_work('vita', 2, false, true);
 select public.t_work('gama', 3, true, true);
 select public.t_work('delta', 4, false, false);
 
-select throws_ok($$ select public.website_set_shown('work', public.t_id('alfa'), true) $$,
-  'P0001', 'Χωρίς Συναίνεση δημοσίευσης δεν φαίνεται στην Ιστοσελίδα· κατέγραψε πρώτα τη Συναίνεση',
-  'Δουλειά πελάτη δεν δημοσιεύεται χωρίς Συναίνεση');
+-- Η Συναίνεση είναι προαιρετική (20261220100000): η Δουλειά πελάτη δημοσιεύεται και χωρίς αυτήν.
+select lives_ok($$ select public.website_set_shown('work', public.t_id('alfa'), true) $$,
+  'Δουλειά πελάτη δημοσιεύεται και χωρίς Συναίνεση');
+select public.website_set_shown('work', public.t_id('alfa'), false);
 reset role;
-select throws_ok($$ update public.website_works set is_shown = true where slug = 'alfa' $$, 'P0001', null,
-  'Ο κανόνας ισχύει στη βάση για όλους, και χωρίς την εφαρμογή');
+select lives_ok($$ update public.website_works set is_shown = false where slug = 'alfa' $$,
+  'Απευθείας εγγραφή στη βάση χωρίς κανόνα Συναίνεσης');
 set local role authenticated;
 select public.t_as('a1');
 
@@ -251,8 +252,8 @@ select throws_ok(format($$ select public.website_logo_save(%L) $$,
 select set_config('t.l1', public.website_logo_save(jsonb_build_object('clientName', 'Παράδειγμα Α.Ε.',
   'imageKey', public.t_key(20, 'png'), 'imageWidth', 400, 'imageHeight', 120, 'displayWidth', 140))->>'id', true);
 select set_config('t.l2', public.website_logo_save('{"clientName": "Καφέ Δείγμα"}')->>'id', true);
-select throws_ok($$ select public.website_set_shown('logo', public.t_id('l1'), true) $$, 'P0001', null,
-  'Λογότυπο δεν δημοσιεύεται χωρίς Συναίνεση');
+select lives_ok($$ select public.website_set_shown('logo', public.t_id('l1'), true) $$,
+  'Λογότυπο δημοσιεύεται και χωρίς Συναίνεση');
 select public.website_consent_record('logo', public.t_id('l1'), 'given', '2026-01-15', 'Email');
 select public.website_consent_record('logo', public.t_id('l2'), 'given', '2026-01-15', 'Email');
 select public.website_set_shown('logo', public.t_id('l1'), true);
@@ -265,8 +266,8 @@ select is(public.website_home()->'logos', jsonb_build_array(
 
 select set_config('t.p1', public.website_team_save(jsonb_build_object('userId', '00000000-0000-0000-0000-0000000000a1',
   'name', 'Μαρία Παπαδοπούλου', 'titleEl', 'Παραγωγή', 'photoKey', public.t_key(30), 'focus', '50% 30%'))->>'id', true);
-select throws_ok($$ select public.website_set_shown('team', public.t_id('p1'), true) $$, 'P0001', null,
-  'Κάρτα Ομάδας δεν δημοσιεύεται χωρίς Συναίνεση');
+select lives_ok($$ select public.website_set_shown('team', public.t_id('p1'), true) $$,
+  'Κάρτα Ομάδας δημοσιεύεται και χωρίς Συναίνεση');
 select public.website_consent_record('team', public.t_id('p1'), 'given', '2026-01-15', 'Υπογεγραμμένο έντυπο');
 select public.website_set_shown('team', public.t_id('p1'), true);
 select is(public.website_home()->'team', jsonb_build_array(jsonb_build_object('name', 'Μαρία Παπαδοπούλου',

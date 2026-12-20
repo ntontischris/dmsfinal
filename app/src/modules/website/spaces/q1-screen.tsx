@@ -33,7 +33,7 @@ function SectorPage({
       )}
       <SectorForm sector={sector} catalogue={data.catalogue} />
       {sector && (
-        <ShownCard kind="sector" row={sectorRow(sector)} lockedText="" />
+        <ShownCard kind="sector" row={sectorRow(sector)} />
       )}
     </>
   );

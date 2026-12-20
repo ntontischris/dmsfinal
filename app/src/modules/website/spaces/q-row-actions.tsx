@@ -17,32 +17,28 @@ interface EntryRef {
 
 interface SwitchProps extends EntryRef {
   isShown: boolean;
-  isConsentMissing: boolean;
 }
 
-// Ανάβει μόνο με Συναίνεση δημοσίευσης· χωρίς αυτήν φαίνεται κλειδωμένος με τον λόγο.
 export function ShownSwitch({
   kind,
   id,
   isShown,
-  isConsentMissing,
 }: SwitchProps) {
   const { isPending, error, run } = useWebsiteAction();
-  const isLocked = isConsentMissing && !isShown;
   return (
-    <span className="q-switch" data-locked={isLocked}>
+    <span className="q-switch">
       <input
         type="checkbox"
         role="switch"
         checked={isShown}
-        disabled={isLocked || isPending}
+        disabled={isPending}
         aria-label="Φαίνεται στην Ιστοσελίδα"
         onChange={(event) => {
           const next = event.target.checked;
           run(() => setShown({ kind, id, isShown: next }));
         }}
       />
-      {isLocked ? "Κλειδωμένο: λείπει Συναίνεση" : isShown ? "Ναι" : "Όχι"}
+      {isShown ? "Ναι" : "Όχι"}
       {error && (
         <span className="q-error" role="alert">
           {error}

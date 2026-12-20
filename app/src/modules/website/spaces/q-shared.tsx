@@ -109,7 +109,6 @@ export function EntryList({ kind, rows, nameLabel }: ListProps) {
                   kind={kind}
                   id={row.id}
                   isShown={row.isShown}
-                  isConsentMissing={row.isConsentMissing}
                 />
               </td>
               <td data-label="Ενέργειες">
@@ -167,11 +166,10 @@ export const NothingYet = ({
 interface ShownCardProps {
   kind: WebsiteEntryKind;
   row: QRow;
-  lockedText: string;
 }
 
 // «Φαίνεται στην Ιστοσελίδα» στη σελίδα της καταχώρισης, με τον λόγο και τη διαγραφή.
-export function ShownCard({ kind, row, lockedText }: ShownCardProps) {
+export function ShownCard({ kind, row }: ShownCardProps) {
   return (
     <section className="card">
       <div className="card-title">
@@ -182,10 +180,9 @@ export function ShownCard({ kind, row, lockedText }: ShownCardProps) {
         kind={kind}
         id={row.id}
         isShown={row.isShown}
-        isConsentMissing={row.isConsentMissing}
       />
       <p className="q-hint">
-        {row.isConsentMissing ? lockedText : `Τι λείπει: ${row.reason}`}
+        {`Τι λείπει: ${row.reason}`}
       </p>
       <p className="q-hint">
         Διαγραφή μόνο όταν δεν φαίνεται: κατέβασέ την πρώτα.

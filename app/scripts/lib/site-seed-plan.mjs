@@ -193,8 +193,3 @@ export function logoRow(l, keyOf) {
 export function teamRow(t, keyOf) {
   return { name: t.name, title_el: t.title, photo_key: keyOf(t.key), focus: t.focus, is_wide: t.isWide, sort_order: t.order };
 }
-
-// Φαίνεται μόνο ό,τι έχει Συναίνεση, ή είναι δική μας παραγωγή.
-export function shouldShow(entry) {
-  return Boolean(entry.isOwnProduction) || entry.consent !== null;
-}
