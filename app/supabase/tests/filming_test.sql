@@ -103,6 +103,14 @@ select g::date, false, 'Αργία ανοιχτή για τα τεστ'
 create function public.t_at(p_days integer, p_time time) returns timestamptz
 language sql stable
 as $$ select (((now() at time zone 'Europe/Athens')::date + p_days) + p_time) at time zone 'Europe/Athens'; $$;
+-- Η μέρα «σήμερα + n» μέσα στην Περίοδο 1 της Συμφωνίας: κόβεται στη λήξη της Περιόδου, ώστε οι κρατήσεις να μένουν
+-- στην ίδια Περίοδο όποιο μήνα κι αν τρέχει το τεστ (οι Περίοδοι είναι μηνιαίες).
+create function public.t_in_p1(p_agreement uuid, p_days integer, p_hour integer) returns timestamptz
+language sql stable security definer
+as $$
+  select ((least((now() at time zone 'Europe/Athens')::date + p_days, pe.ends)::timestamp + make_interval(hours => p_hour)) at time zone 'Europe/Athens')
+    from public.agreement_periods pe where pe.agreement_id = p_agreement and pe.n = 1;
+$$;
 -- Η δεύτερη μέρα της Περιόδου n της Συμφωνίας, στις 10:00.
 create function public.t_period_day(p_agreement uuid, p_n integer) returns timestamptz
 language sql stable security definer
