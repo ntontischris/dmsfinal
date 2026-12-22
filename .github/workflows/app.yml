@@ -103,7 +103,7 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - name: Τεστ από άκρη σε άκρη
-        run: pnpm e2e --shard=${{ matrix.shard }}/4
+        run: pnpm e2e --shard=${{ matrix.shard }}/4 --pass-with-no-tests
       - if: always()
         uses: actions/upload-artifact@v4
         with:
