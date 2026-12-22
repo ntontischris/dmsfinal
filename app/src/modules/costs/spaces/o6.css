@@ -1,8 +1,14 @@
-/* O6 «Ρυθμίσεις: Οικονομικά» (prototype screens/o6.css, αυτούσιο). Τα κοινά των Ρυθμίσεων (o.css) έρχονται με το
-   `@/modules/settings`. */
+/* O6 «Ρυθμίσεις: Οικονομικά» στη μορφή «Χρήματα» (money-lines.css). Τα κοινά των Ρυθμίσεων (o.css) έρχονται με το
+   `@/modules/settings`. Μόνο tokens. */
 [data-look='spaces'] {
-& .o6-total td, & .o6-total th { font-weight: 600; }
-& .o6-hours { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
-/* Ύφος ταυτότητας */
-& .o6-total td, & .o6-total th { border-top: 1px solid var(--color-border-strong); }
+& .o6-hero { margin-bottom: .9rem; }
+& .o6-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; margin: 0 0 .5rem; }
+& .o6-head small { color: var(--color-text-muted); font-size: .82rem; }
+& .o6-methods .ml-list { margin: 0 0 .8rem; }
+& .ml-line .ml-main form { margin-top: .4rem; }
+& .o6-methods .ml-new form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+& .o6-form { align-items: center; }
+& .o6-factor { display: grid; gap: .3rem; width: 7rem; margin: 0; }
+& .o6-factor > span { font-size: .8rem; font-weight: 700; color: var(--color-text-muted); }
+& .o6-factor input { width: 100%; }
 }

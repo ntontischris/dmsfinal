@@ -9,7 +9,6 @@ import { card, project, signIn } from "./sales-parts";
 // Ιστορικό. Σειριακά, χωρίς retries· τα δύο projects μοιράζονται μία βάση.
 test.describe.configure({ mode: "serial", retries: 0 });
 
-
 const SENDS_PATH = "/app/settings/sends";
 
 const filtersRow = (page: Page) =>
@@ -104,10 +103,7 @@ test("ο Ιδιοκτήτης βλέπει την αποστολή στο K3, φ
     .fill(clientName);
   await clientCard.getByRole("link", { name: clientName }).click();
   await expect(page).toHaveURL(new RegExp(`client=${clientId}`));
-  const row = page
-    .locator("li.part-row")
-    .filter({ hasText: RECIPIENT })
-    .first();
+  const row = page.locator("li.ml-line").filter({ hasText: RECIPIENT }).first();
   await expect(row).toContainText("Νέο Μήνυμα");
   await expect(row).toContainText("Ειδοποίηση");
   await expect(row).toContainText("στάλθηκε");
@@ -115,18 +111,18 @@ test("ο Ιδιοκτήτης βλέπει την αποστολή στο K3, φ
     `Καλημέρα από την ομάδα ${P}`,
   );
 
-  // «Τι στάλθηκε στον Πελάτη», στην καρτέλα «Επικοινωνία» του Πελάτη.
+  // «Τι στάλθηκε στον Πελάτη», στο κουτί «Επικοινωνία» του Πελάτη.
   await page.goto(`/app/clients/${clientId}`);
   await page
-    .getByRole("navigation", { name: "Ενότητες Πελάτη" })
-    .getByRole("link", { name: "Επικοινωνία" })
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Επικοινωνία", exact: true }),
+    })
     .click();
-  await expect(page).toHaveURL(/tab=comms/);
   // Η ενότητα της καρτέλας περιέχει το πάνελ με τον ίδιο τίτλο: παίρνουμε το εσωτερικό.
   const panel = card(page, "Τι στάλθηκε στον Πελάτη").last();
   await expect(panel).toBeVisible();
   await expect(
-    panel.locator("li.part-row").filter({ hasText: RECIPIENT }).first(),
+    panel.locator("li.ml-line").filter({ hasText: RECIPIENT }).first(),
   ).toContainText("Νέο Μήνυμα");
 });
 
@@ -138,7 +134,7 @@ test("χωρίς Δικαίωμα δεν φαίνεται ούτε το K3 ού�
   await expect(
     page.getByRole("heading", { name: "Χωρίς δικαίωμα" }),
   ).toBeVisible();
-  await expect(page.locator("li.part-row")).toHaveCount(0);
+  await expect(page.locator("li.ml-line")).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Ιστορικό αποστολών" }),
   ).toHaveCount(0);

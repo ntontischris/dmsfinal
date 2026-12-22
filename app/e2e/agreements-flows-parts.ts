@@ -96,7 +96,7 @@ export async function saveAndWait(page: Page, scope: Locator) {
 
 // Η κάρτα μιας πρότασης στην ουρά Εγκρίσεων (D4)· το αποτέλεσμα μιας απόφασης είναι δική του κάρτα (`d4-result`).
 const approvalCard = (owner: Page, title: string): Locator =>
-  owner.locator("section.card:not(.d4-result)").filter({ hasText: title });
+  owner.locator("section.d4-item").filter({ hasText: title });
 const approvalResult = (owner: Page, title: string): Locator =>
   owner.locator("section.d4-result").filter({ hasText: title });
 
@@ -166,6 +166,15 @@ async function waitAlive(page: Page) {
 }
 
 // Γράφει την τιμή και αποθηκεύει· αν το πεδίο έχει ήδη αυτή την τιμή, δεν υπάρχει τίποτα να αποθηκευτεί.
+// Τα κουτιά Ρυθμίσεων (SettingsCard) είναι κλειστά από προεπιλογή: ανοίγουν πριν γεμίσουν τα πεδία τους.
+async function openBoxes(page: Page): Promise<void> {
+  await page
+    .locator("details.ml-box")
+    .evaluateAll((boxes) =>
+      boxes.forEach((box) => ((box as HTMLDetailsElement).open = true)),
+    );
+}
+
 async function saveValue(
   page: Page,
   scope: Locator,
@@ -173,6 +182,7 @@ async function saveValue(
   value: string,
 ) {
   await waitAlive(page);
+  await openBoxes(page);
   if ((await input.inputValue()) === value) return;
   await input.fill(value);
   await expect(button(scope, "Αποθήκευση")).toBeEnabled();
@@ -232,6 +242,11 @@ export async function checkSignedByLink(
   await expect(
     page.getByText("Κερδισμένη με την υπογραφή του Υπογράφοντα"),
   ).toBeVisible();
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Δραστηριότητες", exact: true }),
+    })
+    .click();
   await expect(
     page.getByText(`Υπογράφηκε η Συμφωνία από ${SIGNATORY}`).first(),
   ).toBeVisible();

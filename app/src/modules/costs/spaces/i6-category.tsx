@@ -21,7 +21,8 @@ import {
   type ItemDraft,
 } from "./i6-model";
 
-// Μία κατηγορία Εξόδων με τα έξοδα και τις γραμμές της (prototype `screens/i6-category.tsx`, αυτούσιο).
+// Μία κατηγορία Εξόδων με τα έξοδα και τις γραμμές της (prototype `screens/i6-category.tsx`): το σώμα που ανοίγει η
+// γραμμή της κατηγορίας (`i6-row.tsx`).
 
 export interface CategoryProps {
   cat: CategoryDraft;
@@ -86,16 +87,17 @@ function LineRows({ item, ci, ii, editable, update, remove }: ItemProps) {
                   )
                 }
               />
-              <button
-                type="button"
-                className="button"
-                data-danger
-                onClick={() =>
-                  remove(removeLine(ci, ii, li), removedLineText(line))
-                }
-              >
-                Αφαίρεση γραμμής
-              </button>
+              <span className="ml-quick">
+                <button
+                  type="button"
+                  data-danger
+                  onClick={() =>
+                    remove(removeLine(ci, ii, li), removedLineText(line))
+                  }
+                >
+                  Αφαίρεση γραμμής
+                </button>
+              </span>
             </>
           ) : (
             <span>{fmtMoney(line.amount)}</span>
@@ -106,19 +108,20 @@ function LineRows({ item, ci, ii, editable, update, remove }: ItemProps) {
   );
 }
 
-function ItemActions({ item, ci, ii, update, remove }: Omit<ItemProps, "editable">) {
+function ItemActions({
+  item,
+  ci,
+  ii,
+  update,
+  remove,
+}: Omit<ItemProps, "editable">) {
   return (
-    <div className="i67-actions">
-      <button
-        type="button"
-        className="button"
-        onClick={() => update(addLine(ci, ii, newId()))}
-      >
+    <div className="i67-actions ml-quick">
+      <button type="button" onClick={() => update(addLine(ci, ii, newId()))}>
         Προσθήκη γραμμής
       </button>
       <button
         type="button"
-        className="button"
         data-danger
         onClick={() => remove(removeItem(ci, ii), removedItemText(item))}
       >
@@ -143,7 +146,13 @@ function ItemBlock(props: ItemProps) {
       </div>
       <LineRows {...props} />
       {editable && (
-        <ItemActions item={item} ci={ci} ii={ii} update={update} remove={remove} />
+        <ItemActions
+          item={item}
+          ci={ci}
+          ii={ii}
+          update={update}
+          remove={remove}
+        />
       )}
     </div>
   );
@@ -156,17 +165,12 @@ function CategoryActions({
   remove,
 }: Omit<CategoryProps, "editable">) {
   return (
-    <div className="i67-actions">
-      <button
-        type="button"
-        className="button"
-        onClick={() => update(addItem(ci, newId()))}
-      >
+    <div className="i67-actions ml-quick">
+      <button type="button" onClick={() => update(addItem(ci, newId()))}>
         Προσθήκη εξόδου
       </button>
       <button
         type="button"
-        className="button"
         data-danger
         onClick={() => remove(removeCategory(ci), removedCategoryText(cat))}
       >
@@ -184,8 +188,7 @@ export function CategoryCard({
   remove,
 }: CategoryProps) {
   return (
-    <section className="kit-panel i67-cat">
-      <div className="kit-panel-body i67-cat-body">
+    <div className="i67-cat-body">
       <div className="i67-total">
         <TextCell
           value={cat.name}
@@ -209,7 +212,6 @@ export function CategoryCard({
       {editable && (
         <CategoryActions cat={cat} ci={ci} update={update} remove={remove} />
       )}
-      </div>
-    </section>
+    </div>
   );
 }

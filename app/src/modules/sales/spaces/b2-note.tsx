@@ -22,7 +22,6 @@ export function NoteToggle({
     <>
       <button
         type="button"
-        className="button"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >
@@ -34,6 +33,7 @@ export function NoteToggle({
             clientId={clientId}
             rows={rows}
             canLog
+            isLines
             kinds={kinds}
             openOpportunities={openOpportunities}
           />

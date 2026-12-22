@@ -52,6 +52,11 @@ test("φροντίδα Πελάτη: Διεύθυνση, Χώρος γυρίσμ
   const placeForm = side.locator("form", {
     has: page.locator('input[name="address"]'),
   });
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Σύνοψη", exact: true }),
+    })
+    .click();
   await clickUntil(button(side, "Πρόσθεσε διεύθυνση"), placeForm);
   await placeForm
     .locator('input[name="address"]')
@@ -89,6 +94,11 @@ test("φροντίδα Πελάτη: Διεύθυνση, Χώρος γυρίσμ
   ).toBeVisible();
 
   await page.goto(clientHref);
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Σύνοψη", exact: true }),
+    })
+    .click();
   await button(
     panel(page, "Υπενθυμίσεις μου").locator("li", { hasText: note }),
     "Έγινε",

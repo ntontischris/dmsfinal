@@ -19,6 +19,18 @@ export const control = (scope: Page | Locator, label: string): Locator =>
 export const panel = (scope: Page, title: string): Locator =>
   card(scope, title).last();
 
+// Ανοίγει το κλειστό κουτί (details.ml-box) του Panel, αν δεν είναι ήδη ανοιχτό.
+export const openPanel = async (
+  scope: Page,
+  title: string,
+): Promise<Locator> => {
+  const found = panel(scope, title);
+  const box = found.locator("details").first();
+  if ((await box.getAttribute("open")) === null)
+    await box.locator("summary").first().click();
+  return found;
+};
+
 // Η κεφαλίδα της οθόνης (αυτή με το h1): εκεί μπαίνουν τα σήματα «Δημόσιο», «Αρχειοθετημένο», «Μόνο ανάγνωση».
 export const screenHeader = (page: Page): Locator =>
   page.locator("header", { has: page.getByRole("heading", { level: 1 }) });
@@ -26,8 +38,8 @@ export const screenHeader = (page: Page): Locator =>
 // Η κεφαλίδα της Σελίδας Πακέτου ή Υπηρεσίας (C2) στους Χώρους: ο τίτλος του στοιχείου και τα σήματά του.
 export const itemHeader = (page: Page): Locator =>
   page
-    .locator("div.card-title", {
-      has: page.getByRole("heading", { level: 2 }),
+    .locator("header.ml-hero", {
+      has: page.getByRole("heading", { level: 1 }),
     })
     .first();
 
@@ -65,6 +77,7 @@ export async function publishArchiveRestore(
   const { itemUrl, name } = item;
   await page.goto(itemUrl);
   const pub = panel(page, "Δημόσιο");
+  await pub.locator("summary").first().click();
   await pub.locator("#c2-is-public").check();
   await button(pub, "Αποθήκευση").click();
   await expect(pub.getByRole("alert")).toContainText(

@@ -15,7 +15,7 @@ import {
   signIn,
   tableRow,
 } from "./sales-parts";
-import { panel } from "./catalogue-parts";
+import { openPanel, panel } from "./catalogue-parts";
 
 // Πελάτες και Ευκαιρίες (B1–B6) και Ρυθμίσεις › Πωλήσεις (O2) από άκρη σε άκρη, στη νέα εμφάνιση (Χώροι). Φανταστικά στοιχεία.
 // Τους Πελάτες και τις Ευκαιρίες που διαβάζονται εδώ τους φτιάχνει το e2e/seed.mjs (βοηθητικά: e2e/sales-parts.ts).
@@ -32,7 +32,7 @@ const boardCard = (page: Page, title: string): Locator =>
 // Ένα ζευγάρι των Πιθανών διπλών (B6): οι δύο πλευρές του έχουν για τίτλο το όνομα του Πελάτη.
 const duplicatePair = (page: Page, name: string): Locator =>
   page
-    .locator("section", { has: page.locator(".compare") })
+    .locator("section", { has: page.locator(".b6-compare") })
     .filter({ has: page.getByRole("heading", { name, exact: true }) });
 
 // Μια γραμμή λίστας των Ρυθμίσεων (O2) με ακριβή τίτλο.
@@ -127,6 +127,11 @@ test("νέα Ευκαιρία, δουλειά, κλείσιμο ως χαμέν�
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /Κερδισμένη/ })).toHaveCount(0);
 
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Δραστηριότητες", exact: true }),
+    })
+    .click();
   const activities = card(page, "Δραστηριότητες");
   await activities
     .getByLabel("Είδος Δραστηριότητας")
@@ -147,6 +152,11 @@ test("νέα Ευκαιρία, δουλειά, κλείσιμο ως χαμέν�
   await shot(page, "b4-opportunity");
 
   // Μετονομασία της Ευκαιρίας: κρατά Στάδιο και Επόμενο βήμα.
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Έλεγχος", exact: true }),
+    })
+    .click();
   await button(page, "Μετονομασία").click();
   const titleField = page.getByLabel("Τίτλος Ευκαιρίας", { exact: true });
   await titleField.fill(`Βίντεο παρουσίασης και reels ${P}`);
@@ -163,6 +173,12 @@ test("νέα Ευκαιρία, δουλειά, κλείσιμο ως χαμέν�
   await expect(page.getByText("Πρώτο τηλεφώνημα, 08/01/2099")).toBeVisible();
 
   const lostUrl = page.url();
+  if (!(await button(page, "Κλείσιμο ως χαμένη").isVisible()))
+    await page
+      .locator("summary", {
+        has: page.getByRole("heading", { name: "Έλεγχος", exact: true }),
+      })
+      .click();
   await button(page, "Κλείσιμο ως χαμένη").click();
   await field(page, "Λόγος απώλειας").selectOption({ label: "Τιμή" });
   await button(page, "Κλείσιμο ως χαμένη").click();
@@ -180,6 +196,11 @@ test("νέα Ευκαιρία, δουλειά, κλείσιμο ως χαμέν�
   await expect(page.locator("dt", { hasText: "Συνεχίζει" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Κερδισμένη/ })).toHaveCount(0);
   // Το πάνελ «Πρόταση» (B4): η Άννα μπορεί να συντάξει, άρα βλέπει το «Νέα πρόταση».
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Πρόταση", exact: true }),
+    })
+    .click();
   await expect(button(panel(page, "Πρόταση"), "Νέα πρόταση")).toBeVisible();
 
   // Το όνομα του Πελάτη αλλάζει από τη σελίδα του («Αλλαγή στοιχείων»).
@@ -187,6 +208,11 @@ test("νέα Ευκαιρία, δουλειά, κλείσιμο ως χαμέν�
     .getByRole("link", { name: `Νέος Πελάτης ${P}`, exact: true })
     .click();
   const side = inspector(page);
+  await page
+    .locator("summary", {
+      has: page.getByRole("heading", { name: "Σύνοψη", exact: true }),
+    })
+    .click();
   const edit = side.locator("form", { has: page.locator('input[name="afm"]') });
   await expect(async () => {
     if (!(await edit.isVisible()))
@@ -231,7 +257,7 @@ test("Αίτημα πρόσβασης: ο πωλητής ζητά, η Διαχε
 
   await inSpacesContext(browser, "admin@example.com", async (admin) => {
     await admin.goto("/app/unassigned");
-    const request = admin.locator("li.card", { hasText: topic });
+    const request = admin.locator("li.b5-item", { hasText: topic });
     await expect(request).toContainText(`Γυμναστήριο Κίνηση ${P}`);
     await button(request, "Έγκριση").click();
     await expect(request).toHaveCount(0);
@@ -239,7 +265,7 @@ test("Αίτημα πρόσβασης: ο πωλητής ζητά, η Διαχε
 
   await page.goto(clientUrl);
   await expect(inspector(page)).toContainText("Νίκος Πωλήσεις");
-  // Η παλιά διεύθυνση της καρτέλας Ευκαιρίες ανοίγει τις «Πωλήσεις»· εκεί είναι η Ευκαιρία της έγκρισης.
+  // Η παλιά διεύθυνση της καρτέλας Ευκαιρίες ανοίγει το κουτί «Δουλειές»· εκεί είναι η Ευκαιρία της έγκρισης.
   await page.goto(`${clientUrl}?tab=opportunities`);
   await expect(
     page.getByRole("link", { name: topic, exact: true }).first(),
@@ -256,7 +282,7 @@ test("η ουρά «Χωρίς υπεύθυνο»: η Διαχείριση αν�
   await signIn(page, "admin@example.com");
   await page.goto("/app/unassigned");
 
-  const item = page.locator("li.card", {
+  const item = page.locator("li.b5-item", {
     has: page.getByRole("link", { name: title, exact: true }),
   });
   await expect(item).toContainText("Νέος Πελάτης");
@@ -303,6 +329,15 @@ test("τα Πιθανά διπλά: το «Είναι άλλος» κλείνε�
   await expect(duplicatePair(page, `Καφέ Αθήναιον ${P}`)).toHaveCount(0);
 });
 
+// Τα κουτιά Ρυθμίσεων (SettingsCard) είναι κλειστά από προεπιλογή: ανοίγουν πριν γεμίσουν τα πεδία τους.
+async function openBoxes(page: Page): Promise<void> {
+  await page
+    .locator("details.ml-box")
+    .evaluateAll((boxes) =>
+      boxes.forEach((box) => ((box as HTMLDetailsElement).open = true)),
+    );
+}
+
 test("Ρυθμίσεις › Πωλήσεις: λίστες και πού πάνε οι νέες Ευκαιρίες", async ({
   page,
   browser,
@@ -318,12 +353,12 @@ test("Ρυθμίσεις › Πωλήσεις: λίστες και πού πάν
   await signIn(page, "admin@example.com");
   await page.goto("/app/settings/company");
   await page
-    .getByRole("navigation", { name: "Ενότητες Ρυθμίσεων" })
-    .getByRole("link", { name: "Πωλήσεις", exact: true })
+    .getByRole("navigation", { name: "Ρυθμίσεις", exact: true })
+    .getByRole("link", { name: "Ρυθμίσεις Πωλήσεων", exact: true })
     .click();
   await expect(page).toHaveURL(/\/app\/settings\/sales$/);
 
-  const sources = panel(page, "Πηγές");
+  const sources = await openPanel(page, "Πηγές");
   const newValue = sources.getByLabel("Νέα τιμή", { exact: true });
   await expect(async () => {
     if (!(await newValue.isVisible()))
@@ -346,6 +381,7 @@ test("Ρυθμίσεις › Πωλήσεις: λίστες και πού πάν
   await shot(page, "o2-sales");
 
   // Η ρύθμιση γράφεται στη βάση και δεν πρέπει να μείνει στην ουρά ό,τι κι αν συμβεί (τα άλλα τεστ περιμένουν «Ιδιοκτήτης»).
+  await openBoxes(page);
   const routing = panel(page, "Νέες Ευκαιρίες από τη φόρμα");
   const choice = routing.getByLabel("Νέες Ευκαιρίες από τη φόρμα πάνε σε");
   try {
@@ -357,6 +393,7 @@ test("Ρυθμίσεις › Πωλήσεις: λίστες και πού πάν
     // Το «Αποθήκευση» ανάβει μόνο όταν κάτι αλλάξει: επιστροφή μόνο αν η ρύθμιση δεν είναι ήδη «Ιδιοκτήτης».
     if ((await formRouting()) !== "owner") {
       await page.reload();
+      await openBoxes(page);
       await choice.selectOption({ label: "Ιδιοκτήτης" });
       await button(routing, "Αποθήκευση").click();
       await expect.poll(formRouting).toBe("owner");

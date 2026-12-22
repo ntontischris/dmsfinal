@@ -6,6 +6,7 @@ import {
   fillNewPackage,
   itemHeader,
   openItem,
+  openPanel,
   panel,
   publishArchiveRestore,
   rowTitled,
@@ -20,7 +21,6 @@ const NOT_ALLOWED = "Χωρίς δικαίωμα";
 // Τα τεστ γράφουν στην ίδια βάση: μια επανάληψη θα έβρισκε τα δεδομένα της πρώτης προσπάθειας μισοαλλαγμένα
 // και θα έκρυβε το πραγματικό λάθος.
 test.describe.configure({ retries: 0 });
-
 
 // Οι σύνδεσμοι προς τις Ρυθμίσεις Συμφωνιών και Οικονομικών, όπου κι αν βρίσκονται στη σελίδα.
 const SETTINGS_LINKS =
@@ -105,6 +105,7 @@ test("η Διαχείριση βλέπει κόστος και περιθώρι�
   await expect(cost).toContainText("6 ώρες");
   await expect(cost).toContainText("14 ώρες");
   await expect(control(cost, "Ώρες γυρίσματος")).toHaveCount(0);
+  await cost.locator("summary").first().click();
   await expect(control(cost, "Άμεσο κόστος")).toBeVisible();
   await shot(page, "c2-admin");
 
@@ -136,6 +137,7 @@ test("ο Ιδιοκτήτης αλλάζει ώρες και τιμή, και τ
   // Δίπλα στην εκτίμηση, ο μέσος όρος των πραγματικών ωρών (b14)· οι αριθμοί ελέγχονται στο pgTAP.
   await expect(cost).toContainText("Πραγματικές ώρες (μ.ό.)");
   await expect(cost).toContainText("ανά μονάδα");
+  await cost.locator("summary").first().click();
   await control(cost, "Ώρες γυρίσματος").fill("5");
   await control(cost, "Ώρες μοντάζ").fill("7");
   await button(cost, "Αποθήκευση").click();
@@ -147,6 +149,12 @@ test("ο Ιδιοκτήτης αλλάζει ώρες και τιμή, και τ
 
   // «Βασικά» και «Τιμή» είναι μία φόρμα με ένα κουμπί κάτω από τα δύο πάνελ.
   const basics = page.locator("form", { has: page.locator("#c2-price") });
+  await page
+    .locator("#c2-price")
+    .locator("xpath=ancestor::details[1]")
+    .locator("summary")
+    .first()
+    .click();
   await control(basics, "Τιμή χωρίς ΦΠΑ").fill("600");
   await button(basics, "Αποθήκευση").click();
   await expect(basics.getByRole("status")).toContainText(
@@ -196,11 +204,11 @@ test("Ρυθμίσεις › Συμφωνίες: Είδη Παροχής", async
   await page.goto("/app/settings/agreements");
   await expect(
     page
-      .getByRole("navigation", { name: "Ενότητες Ρυθμίσεων" })
-      .getByRole("link", { name: "Συμφωνίες", exact: true }),
+      .getByRole("navigation", { name: "Ρυθμίσεις", exact: true })
+      .getByRole("link", { name: "Ρυθμίσεις Συμφωνιών", exact: true }),
   ).toHaveAttribute("aria-current", /.+/);
 
-  const kinds = panel(page, "Είδη Παροχής");
+  const kinds = await openPanel(page, "Είδη Παροχής");
   const reel = rowTitled(kinds, "reel");
   await expect(reel.getByText(/\d+ χρήσεις/)).toBeVisible();
   await expect(
@@ -246,29 +254,42 @@ test("Ρυθμίσεις › Οικονομικά: Κόστος ώρας και 
     /40,00\s€/,
   );
   await expect(page.locator("#o6-expenses")).toHaveCount(0);
+  await months.locator("summary").first().click();
   await months.getByRole("link", { name: "Έξοδα και Κόστος ώρας" }).click();
   await expect(page).toHaveURL(/\/app\/finance\/expenses$/);
   await shot(page, "o6-owner");
 
   // Ο επόμενος μήνας στην I6: μία γραμμή 9.900 € και 220 ώρες → 45,00 € την ώρα. Αν τον έγραψε ήδη το άλλο project,
   // αλλάζει η ίδια γραμμή (η αποθήκευση αντικαθιστά όλη την ανάλυση), άρα το αποτέλεσμα είναι πάντα το ίδιο.
-  await page.locator("nav.tabs a.tab").last().click();
+  await page
+    .locator("details.kit-fb-card", { hasText: "Μήνας" })
+    .locator("summary")
+    .click();
+  await page.locator(".kit-fb-pop a").last().click();
   await expect(page).toHaveURL(/\?month=\d{4}-\d{2}$/);
   if ((await page.getByLabel("Ποσό γραμμής").count()) === 0) {
+    await page.getByText("+ Νέα κατηγορία", { exact: true }).click();
     await page.getByRole("button", { name: "Προσθήκη κατηγορίας" }).click();
     await page.getByRole("button", { name: "Προσθήκη εξόδου" }).click();
     await page.getByRole("button", { name: "Προσθήκη γραμμής" }).click();
+  } else {
+    await page
+      .locator("details.ml-item", { has: page.getByLabel("Ποσό γραμμής") })
+      .first()
+      .locator("summary")
+      .click();
   }
   await page.getByLabel("Ποσό γραμμής").first().fill("9900");
+  await page.locator("summary", { hasText: "Παραγωγικές ώρες" }).click();
   await page.getByLabel("Παραγωγικές ώρες").fill("220");
   await page.getByRole("button", { name: "Αποθήκευση", exact: true }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Αποθηκεύτηκε" }),
   ).toBeVisible();
   const history = panel(page, "Ιστορικό Κόστους ώρας");
-  await expect(history.locator("tr", { hasText: "μελλοντικός" }).first()).toContainText(
-    /45,00\s€/,
-  );
+  await expect(
+    history.locator("tr", { hasText: "μελλοντικός" }).first(),
+  ).toContainText(/45,00\s€/);
   await expect(history.locator("tr", { hasText: "τρέχων" })).toContainText(
     /40,00\s€/,
   );
@@ -276,7 +297,10 @@ test("Ρυθμίσεις › Οικονομικά: Κόστος ώρας και 
   await page.goto("/app/settings/finance");
 
   const range = panel(page, "Εύρος τιμής και Υπέρβαση κόστους");
-  const minimum = rowTitled(range, "Ελάχιστη");
+  await range.locator("summary").first().click();
+  const minimum = range.locator("li.ml-line").filter({
+    has: page.locator("strong").getByText("Ελάχιστη", { exact: true }),
+  });
   const saveMin = async (value: string, margin: RegExp) => {
     await control(range, "Πολλαπλασιαστής Ελάχιστη").fill(value);
     await button(range, "Αποθήκευση").click();
@@ -301,12 +325,19 @@ test("ο Έλεγχος ετοιμότητας βλέπει έτοιμους Κ�
 }) => {
   await signIn(page, "admin@example.com");
   await page.goto("/app/settings/readiness");
-  const list = panel(page, "Τι πρέπει να είναι έτοιμο");
+  const list = page.locator("details.ml-box").filter({
+    has: page.getByRole("heading", {
+      name: "Τι πρέπει να είναι έτοιμο",
+      exact: true,
+    }),
+  });
   for (const title of [
     "Κατάλογος: Πακέτα, Υπηρεσίες, τιμές",
     "Έξοδα και ώρες: ο πρώτος μήνας Κόστους ώρας",
   ]) {
-    const item = rowTitled(list, title);
+    const item = list.locator("li.ml-line").filter({
+      has: page.locator(".ml-main strong").getByText(title, { exact: true }),
+    });
     await expect(
       item.getByText("έτοιμο", { exact: true }).first(),
     ).toBeVisible();
