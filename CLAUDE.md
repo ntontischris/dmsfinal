@@ -12,7 +12,7 @@ Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 
 ### CI
 
-Draft PR first, `gh pr ready` when checks and database are green, e2e runs only then. Tests must not depend on today's date. See `docs/agents/ci.md`.
+Draft PR first; when checks and database are green, leave it in draft: the owner marks it ready and merges. e2e runs only when the owner starts it by hand. Tests must not depend on today's date. See `docs/agents/ci.md`.
 
 ### Domain docs
 
