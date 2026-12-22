@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Meter } from "@/spaces/kit/parts";
 import { initialsOf } from "@/spaces/shell/avatar";
 import { Badge, fmtDate } from "@/spaces/screens/shared";
 
@@ -13,37 +12,77 @@ const STATUS_TONE: Readonly<Record<string, string>> = {
   Ανενεργός: "inactive",
 };
 
-// Τα γεγονότα των παλιών στηλών σε μία μικρή γραμμή: Πόλη · Υπεύθυνος · Ευκαιρίες · τελευταία επαφή · Συμφωνίες.
+// Κάτω από το όνομα: Πόλη · Υπεύθυνος · τελευταία επαφή.
 const factsOf = (row: B1Row, columns: B1Columns): readonly string[] => [
   ...(row.city ? [row.city] : []),
   ...(columns.showOwner ? [`Υπεύθυνος: ${row.owner || "—"}`] : []),
-  ...(columns.showOpportunities
-    ? [
-        `${row.openOpportunities ?? "—"} ανοιχτές Ευκαιρίες`,
-        `τελευταία επαφή ${row.lastContact ? fmtDate(row.lastContact) : "καμία"}`,
-      ]
-    : []),
-  ...(columns.showAgreements
-    ? [`${row.activeAgreements ?? "—"} ενεργές Συμφωνίες`]
+  ...(columns.showOpportunities && row.lastContact
+    ? [`επαφή ${fmtDate(row.lastContact)}`]
     : []),
 ];
 
-// Πακέτο και μήνας: οι μπάρες ανά Παροχή, το επόμενο γύρισμα και η προειδοποίηση «Χωρίς γύρισμα».
-function MonthGlance({ row }: { row: B1Row }) {
-  if (!row.packageName && !row.month) return null;
+function NameCell({ row, columns }: { row: B1Row; columns: B1Columns }) {
   return (
-    <div className="b1-month" aria-label={row.month?.text}>
-      {row.packageName && <span className="b1-package">{row.packageName}</span>}
-      {row.month?.meters.map((meter) => (
-        <Meter key={meter.label} {...meter} />
-      ))}
-      {row.month?.next && (
-        <span className="part-sub">
-          επόμενο γύρισμα <strong>{row.month.next}</strong>
-        </span>
+    <td className="ml-main" data-label="Πελάτης">
+      <strong>
+        <Link href={row.href}>{row.name}</Link>
+      </strong>
+      <small>{factsOf(row, columns).join(" · ")}</small>
+      {row.ownership && (
+        <small>
+          <Badge>{row.ownership.badge}</Badge> {row.ownership.note}
+        </small>
       )}
-      {row.month?.hasNoShoot && <Badge tone="attention">Χωρίς γύρισμα</Badge>}
-    </div>
+      {row.isPossibleDuplicate && (
+        <Link className="b1-duplicate" href={row.mergeHref}>
+          Πιθανό διπλό: συγχώνευση ή όχι
+        </Link>
+      )}
+    </td>
+  );
+}
+
+function ContactCell({ row }: { row: B1Row }) {
+  return (
+    <td className="b1-cell" data-label="Επαφή">
+      {row.contactName || "—"}
+      {row.contactPhone && (
+        <small>
+          <a href={`tel:${row.contactPhone}`}>{row.contactPhone}</a>
+        </small>
+      )}
+    </td>
+  );
+}
+
+function AgreementCell({ row }: { row: B1Row }) {
+  return (
+    <td
+      className="b1-cell"
+      data-label="Συμφωνία"
+      data-tone={row.agreement?.isEndingSoon ? "warn" : undefined}
+    >
+      {row.agreement?.text ?? "—"}
+      {row.agreement?.isEndingSoon && <small>λήγει σύντομα</small>}
+    </td>
+  );
+}
+
+function NextStepCell({ row }: { row: B1Row }) {
+  return (
+    <td
+      className="b1-cell"
+      data-label="Επόμενο βήμα"
+      data-tone={row.nextStep?.isLate ? "late" : undefined}
+    >
+      {row.nextStep?.text ?? "—"}
+      {row.nextStep && (
+        <small>
+          {row.nextStep.isLate ? "εκπρόθεσμο · " : ""}
+          {row.nextStep.due}
+        </small>
+      )}
+    </td>
   );
 }
 
@@ -51,45 +90,30 @@ interface ClientLineProps extends B1Columns {
   row: B1Row;
 }
 
-// Ένας Πελάτης, μία γραμμή (όπως τα Τιμολόγια): αρχικά, κατάσταση, όνομα, τα γεγονότα των στηλών, Υπόλοιπο, διπλό.
+// Ένας Πελάτης, μία γραμμή-κάρτα με τις στήλες του καταλόγου: Πελάτης, Επαφή, Κατάσταση, Συμφωνία, Επόμενο βήμα, Χρωστά.
 export function ClientLine({ row, ...columns }: ClientLineProps) {
+  const isUrgent = row.nextStep?.isLate || row.month?.hasNoShoot;
   return (
     <tr
       className="ml-line b1-line"
       data-tone={row.status ? STATUS_TONE[row.status] : undefined}
-      data-urgent={row.month?.hasNoShoot ? "" : undefined}
+      data-urgent={isUrgent ? "" : undefined}
     >
       <td className="ml-thumb" aria-hidden="true">
         {initialsOf(row.name)}
       </td>
-      <td className="ml-main" data-label="Πελάτης">
+      <NameCell row={row} columns={columns} />
+      <ContactCell row={row} />
+      <td className="b1-cell" data-label="Κατάσταση">
         <span className="ml-tag">{row.status ?? "—"}</span>
-        <strong>
-          <Link href={row.href}>{row.name}</Link>
-        </strong>
-        <small>{factsOf(row, columns).join(" · ")}</small>
-        {row.ownership && (
-          <small>
-            <Badge>{row.ownership.badge}</Badge> {row.ownership.note}
-          </small>
-        )}
-        <MonthGlance row={row} />
       </td>
-      <td className="ml-amount" data-label="Υπόλοιπο">
-        {columns.showBalance && (
-          <>
-            {row.balance ?? "—"}
-            <small>Υπόλοιπο</small>
-          </>
-        )}
-      </td>
-      <td className="ml-quick">
-        {row.isPossibleDuplicate && (
-          <Link className="b1-duplicate" href={row.mergeHref}>
-            Πιθανό διπλό: συγχώνευση ή όχι
-          </Link>
-        )}
-      </td>
+      {columns.showAgreements && <AgreementCell row={row} />}
+      {columns.showOpportunities && <NextStepCell row={row} />}
+      {columns.showBalance && (
+        <td className="ml-amount" data-label="Χρωστά">
+          {row.hasBalance ? row.balance : "—"}
+        </td>
+      )}
     </tr>
   );
 }
@@ -101,7 +125,7 @@ export function TakenLine({ row }: { row: B1Row }) {
       <td className="ml-thumb" aria-hidden="true">
         {initialsOf(row.name)}
       </td>
-      <td className="ml-main" colSpan={3}>
+      <td className="ml-main" colSpan={6}>
         <strong className="part-title">{row.name}</strong>
         {row.ownership && (
           <small>

@@ -1,12 +1,10 @@
 import { getViewer } from "@/modules/access";
-import { getSpaceStrip } from "@/modules/today";
 import {
   columnFilterGroups,
   filterByColumns,
 } from "@/spaces/kit/column-filters";
 import { Pager } from "@/spaces/kit/pager";
 import { pageOf } from "@/spaces/kit/pager-model";
-import { codesOfSpace } from "@/spaces/data/spaces";
 import { ErrorNotice, StateNotice } from "@/spaces/screens/shared";
 
 import { athensToday, salesCaps, toPickerClient } from "../helpers";
@@ -23,7 +21,7 @@ import {
   type B1Filters,
 } from "./b1-filters";
 import { NewOpportunity } from "./b1-new-opportunity";
-import { B1Top } from "./b1-top";
+import { StatusTabs } from "./b1-status-tabs";
 import { listClientsOnce, listOverviewsOnce } from "./clients-once";
 import { GuideLink } from "./guide-link";
 
@@ -110,6 +108,11 @@ function ClientsList({
   );
   return (
     <>
+      <StatusTabs
+        rows={filterByColumns(rows, columns, selection)}
+        query={query}
+        filters={filters}
+      />
       <div className="kit-fb b1-search">
         <ClientsSearch query={query} filters={filters} />
       </div>
@@ -142,10 +145,7 @@ export async function SpacesClients({
         </StateNotice>
       </div>
     );
-  const [clients, strip] = await Promise.all([
-    listClientsOnce(query),
-    getSpaceStrip(codesOfSpace("clients")),
-  ]);
+  const clients = await listClientsOnce(query);
   if (!clients.ok)
     return (
       <div data-spaces>
@@ -155,14 +155,16 @@ export async function SpacesClients({
   const overviews = await listOverviewsOnce(
     clients.data.filter((row) => row.canOpen).map((row) => row.id),
   );
-  const rows = b1RowsOf(clients.data, overviews.ok ? overviews.data : [], caps);
+  const rows = b1RowsOf(clients.data, overviews.ok ? overviews.data : [], {
+    caps,
+    today: athensToday(),
+  });
   return (
     <div data-spaces>
       <p className="b1-what">
-        Βρες έναν Πελάτη και άνοιξέ τον· ό,τι θέλει προσοχή έχει κόκκινη
-        κουκκίδα.
+        Βρες έναν Πελάτη και άνοιξέ τον· ό,τι θέλει προσοχή (εκπρόθεσμο βήμα,
+        μήνας χωρίς γύρισμα) έχει κόκκινη κουκκίδα.
       </p>
-      <B1Top stats={strip.stats} now={strip.now} />
       {isDeleted && (
         <p className="note" role="status">
           Ο Πελάτης διαγράφηκε.

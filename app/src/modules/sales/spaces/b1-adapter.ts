@@ -2,7 +2,7 @@
 // πίνακα του prototype. Καθαρές συναρτήσεις: ό,τι δεν βλέπει ο Χρήστης έρχεται null από τη βάση και η στήλη κρύβεται.
 
 import { hrefOf } from "@/spaces/data/screens";
-import { fmtMoney } from "@/spaces/screens/shared";
+import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
 import type {
@@ -39,9 +39,34 @@ export interface B1Row {
   lastContact: string | null;
   // Μηνιαίος Πελάτης: τι δόθηκε και τι έγινε αυτόν τον μήνα.
   month: MonthGlance | null;
+  // Η επαφή του Πελάτη (όνομα, τηλέφωνο)· "" όταν δεν τον ανοίγεις.
+  contactName: string;
+  contactPhone: string;
+  // Η στήλη «Συμφωνία»: Πακέτο και ως πότε, ή πότε έληξε. null = ο Χρήστης δεν βλέπει Συμφωνίες.
+  agreement: B1Agreement | null;
+  // Η στήλη «Επόμενο βήμα»: της ανοιχτής Ευκαιρίας με την πιο κοντινή προθεσμία.
+  nextStep: B1NextStep | null;
   // Σε Πωλήσεις «όσα με αφορούν»: ετικέτα ιδιοκτησίας. Όταν ανήκει σε άλλον, εμφανίζεται μόνο το όνομα και ο Υπεύθυνος.
   ownership: OwnershipLabel | null;
   isTaken: boolean;
+}
+
+export interface B1Agreement {
+  text: string;
+  // Λήγει μέσα στις επόμενες 30 μέρες: ώρα για ανανέωση.
+  isEndingSoon: boolean;
+}
+
+export interface B1NextStep {
+  text: string;
+  due: string;
+  isLate: boolean;
+}
+
+// Τι χρειάζεται η γραμμή πέρα από τα δεδομένα: ποιος βλέπει και ποια μέρα είναι σήμερα (YYYY-MM-DD, Αθήνα).
+export interface B1Context {
+  caps: SalesCaps;
+  today: string;
 }
 
 export const STATUS_LABELS: Readonly<Record<ClientStatus, string>> = {
@@ -63,10 +88,48 @@ const balanceOf = (overview: ClientOverview | undefined): string | null =>
     ? null
     : fmtMoney(overview.balanceCents / 100);
 
+const DAY_MS = 86_400_000;
+const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
+// Ενεργός: «Πακέτο · έως 31/03/2027»· ανενεργός: «έληξε 31/12/2025»· αλλιώς «—».
+export const agreementOf = (
+  overview: ClientOverview,
+  today: string,
+): B1Agreement | null => {
+  if (overview.activeAgreements === null) return null;
+  const ends = overview.agreementEnds;
+  const name =
+    overview.packageName ??
+    (overview.activeAgreements > 0
+      ? `${overview.activeAgreements} ενεργές Συμφωνίες`
+      : null);
+  if (overview.status === "active" && name !== null)
+    return {
+      text: ends ? `${name} · έως ${fmtDate(ends)}` : name,
+      isEndingSoon: ends !== null && daysBetween(today, ends) <= 30,
+    };
+  if (overview.status === "inactive" && ends)
+    return { text: `έληξε ${fmtDate(ends)}`, isEndingSoon: false };
+  return { text: "—", isEndingSoon: false };
+};
+
+const nextStepOf = (
+  overview: ClientOverview,
+  today: string,
+): B1NextStep | null =>
+  overview.nextStep
+    ? {
+        text: overview.nextStep.text,
+        due: fmtDate(overview.nextStep.due),
+        isLate: overview.nextStep.due < today,
+      }
+    : null;
+
 export const b1RowOf = (
   row: ClientRow,
   overview: ClientOverview | undefined,
-  caps: SalesCaps,
+  { caps, today }: B1Context,
 ): B1Row => {
   const access = accessOf(row, caps);
   return {
@@ -87,6 +150,10 @@ export const b1RowOf = (
     isPossibleDuplicate: row.isPossibleDuplicate && caps.canMerge,
     mergeHref: hrefOf("B6"),
     lastContact: overview?.lastContact ?? null,
+    contactName: row.contactName,
+    contactPhone: row.contactPhone,
+    agreement: overview ? agreementOf(overview, today) : null,
+    nextStep: overview ? nextStepOf(overview, today) : null,
     month: overview
       ? monthGlance(overview.provisions, overview.nextFilming)
       : null,
@@ -99,12 +166,12 @@ export const b1RowOf = (
 export const b1RowsOf = (
   rows: readonly ClientRow[],
   overviews: readonly ClientOverview[],
-  caps: SalesCaps,
+  context: B1Context,
 ): B1Row[] => {
   const byId = new Map(
     overviews.map((overview) => [overview.clientId, overview]),
   );
-  return rows.map((row) => b1RowOf(row, byId.get(row.id), caps));
+  return rows.map((row) => b1RowOf(row, byId.get(row.id), context));
 };
 
 export interface B1Columns {

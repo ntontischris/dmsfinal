@@ -1,7 +1,5 @@
-/* Λίστα Πελατών (screens2): ο μήνας ως μπάρες ανά Παροχή, το «Πιθανό διπλό» ως μικρό χάπι */
+/* Λίστα Πελατών (screens2): το «Πιθανό διπλό» ως μικρό χάπι */
 [data-look='spaces'] {
-& .b1-month { display: grid; gap: 0.4rem; min-width: 9.5rem; }
-& .b1-package { display: block; font-weight: 600; }
 & .b1-duplicate {
   justify-self: start; padding: 0.15rem 0.65rem; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; white-space: nowrap;
   text-decoration: none; color: color-mix(in oklab, var(--brand-yellow) var(--panel-ink-mix), var(--color-text)); background: color-mix(in oklab, var(--brand-yellow) 16%, transparent);

@@ -270,7 +270,7 @@ export function NewOpportunity({
           data-primary="true"
           onClick={() => setMode(mode ? null : "new")}
         >
-          Νέος Πελάτης / Ευκαιρία
+          + Νέος πελάτης
         </button>
       </span>
       {mode && (

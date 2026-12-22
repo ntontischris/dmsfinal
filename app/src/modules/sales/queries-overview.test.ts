@@ -34,6 +34,9 @@ const dbRow = {
   next_filming: "2026-03-15T08:00:00+00:00",
   balance_cents: 98800,
   last_contact: "2026-02-01T10:00:00+00:00",
+  agreement_ends: "2026-03-31",
+  next_step: "Τηλέφωνο",
+  next_step_due: "2026-02-10",
 };
 
 describe("parseClientOverviews", () => {
@@ -58,6 +61,8 @@ describe("parseClientOverviews", () => {
         nextFilming: "2026-03-15T08:00:00+00:00",
         balanceCents: 98800,
         lastContact: "2026-02-01T10:00:00+00:00",
+        agreementEnds: "2026-03-31",
+        nextStep: { text: "Τηλέφωνο", due: "2026-02-10" },
       },
     ]);
   });

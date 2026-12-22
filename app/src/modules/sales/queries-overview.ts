@@ -29,6 +29,9 @@ const overviewSchema = z.array(
     next_filming: z.string().nullable(),
     balance_cents: z.number().nullable(),
     last_contact: z.string().nullable(),
+    agreement_ends: z.string().nullish(),
+    next_step: z.string().nullish(),
+    next_step_due: z.string().nullish(),
   }),
 );
 
@@ -54,6 +57,11 @@ export const parseClientOverviews = (data: unknown): ClientOverview[] =>
     nextFilming: row.next_filming,
     balanceCents: row.balance_cents,
     lastContact: row.last_contact,
+    agreementEnds: row.agreement_ends ?? null,
+    nextStep:
+      row.next_step && row.next_step_due
+        ? { text: row.next_step, due: row.next_step_due }
+        : null,
   }));
 
 export async function listClientOverviews(

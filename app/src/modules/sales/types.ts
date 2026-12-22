@@ -35,6 +35,9 @@ export interface ClientRow {
   // Μόνο όταν ανοίγεις τον Πελάτη (αλλιώς null / ""): ξεχωρίζουν συνονόματους στις επιλογές Πελάτη.
   afm: string | null;
   contactEmail: string;
+  // Όνομα και τηλέφωνο επαφής (στήλη «Επαφή» της λίστας)· "" όταν δεν ανοίγεις τον Πελάτη.
+  contactName: string;
+  contactPhone: string;
 }
 export interface ClientDetail {
   id: string;
@@ -251,4 +254,8 @@ export interface ClientOverview {
   nextFilming: string | null; // ISO
   balanceCents: number | null; // null = ο Χρήστης δεν βλέπει Οικονομικά
   lastContact: string | null; // ISO
+  // Η τελευταία μέρα της ενεργής Συμφωνίας· χωρίς ενεργή, πότε έληξε η τελευταία (YYYY-MM-DD). null = καμία ή δεν βλέπεις.
+  agreementEnds: string | null;
+  // Το Επόμενο βήμα της ανοιχτής Ευκαιρίας με την πιο κοντινή προθεσμία· null = καμία ή δεν βλέπεις Ευκαιρίες.
+  nextStep: { text: string; due: string } | null;
 }

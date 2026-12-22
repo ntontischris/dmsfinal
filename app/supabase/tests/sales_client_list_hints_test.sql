@@ -2,7 +2,7 @@
 -- (MIG 20261124142000_sales_client_list_afm_email.sql). Μόνο για Πελάτη που ανοίγεις, όπως η πόλη.
 -- Φανταστικά δεδομένα· όλα ζουν μέσα στη συναλλαγή.
 begin;
-select plan(8);
+select plan(11);
 
 -- a1 Ιδιοκτήτης · a3 Άννα (Πωλήσεις) · a4 Νίκος (Πωλήσεις) · b1 Χρήστης πελάτη
 insert into auth.users (id, email) values
@@ -23,10 +23,10 @@ select u.id::uuid, r.id
 
 -- Δύο συνονόματοι Πελάτες στην ίδια πόλη: c1 της Άννας, c2 του Νίκου.
 set local session_replication_role = replica;
-insert into public.clients (id, name, city, afm, contact_name, contact_email, manager_id) values
-  ('00000000-0000-4000-8000-0000000000c1', 'Ίδιο Όνομα', 'Θεσσαλονίκη', '123456789', 'Επαφή', 'c1@example.com',
+insert into public.clients (id, name, city, afm, contact_name, contact_email, contact_phone, manager_id) values
+  ('00000000-0000-4000-8000-0000000000c1', 'Ίδιο Όνομα', 'Θεσσαλονίκη', '123456789', 'Επαφή Ένα', 'c1@example.com', '2310000001',
    '00000000-0000-4000-8000-0000000000a3'),
-  ('00000000-0000-4000-8000-0000000000c2', 'Ίδιο Όνομα', 'Θεσσαλονίκη', null, 'Επαφή', 'c2@example.com',
+  ('00000000-0000-4000-8000-0000000000c2', 'Ίδιο Όνομα', 'Θεσσαλονίκη', null, 'Επαφή', 'c2@example.com', '2310000002',
    '00000000-0000-4000-8000-0000000000a4');
 set local session_replication_role = origin;
 insert into public.client_users (client_id, user_id, name, role_id, is_current) values
@@ -58,10 +58,16 @@ select is((select afm from public.sales_client_list(null, 100, 0, '00000000-0000
 select public.t_as('a3');
 select is((select contact_email from public.sales_client_list(null, 100, 0, '00000000-0000-4000-8000-0000000000c1')),
           'c1@example.com', 'Η Άννα βλέπει το email του δικού της Πελάτη');
+select is((select contact_name || ' · ' || contact_phone from public.sales_client_list(null, 100, 0, '00000000-0000-4000-8000-0000000000c1')),
+          'Επαφή Ένα · 2310000001', 'Η Άννα βλέπει όνομα και τηλέφωνο επαφής του δικού της Πελάτη');
 select is((select afm from public.sales_client_list(null, 100, 0, '00000000-0000-4000-8000-0000000000c2')),
           null, 'Πελάτης άλλου: χωρίς ΑΦΜ');
 select is((select contact_email from public.sales_client_list(null, 100, 0, '00000000-0000-4000-8000-0000000000c2')),
           '', 'Πελάτης άλλου: χωρίς email');
+select is((select contact_name from public.sales_client_list(null, 100, 0, '00000000-0000-4000-8000-0000000000c2')),
+          '', 'Πελάτης άλλου: χωρίς όνομα επαφής');
+select is((select contact_phone from public.sales_client_list(null, 100, 0, '00000000-0000-4000-8000-0000000000c2')),
+          '', 'Πελάτης άλλου: χωρίς τηλέφωνο');
 
 select public.t_as('b1');
 select is((select count(*)::int from public.sales_client_list()), 0, 'Ο Χρήστης πελάτη δεν βλέπει τη λίστα');
