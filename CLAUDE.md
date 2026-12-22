@@ -12,7 +12,7 @@ Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 
 ### CI
 
-Draft PR first; when checks and database are green, leave it in draft: the owner marks it ready and merges. e2e runs only when the owner starts it by hand. Tests must not depend on today's date. See `docs/agents/ci.md`.
+Keep it light. Screen change: show the owner, get a yes, build it, and put a short "what to check" list in the PR; the owner checks and merges. Tests only for money, permissions (who sees what) and state rules, before or after the code. Written design and plan only for big changes to the database or money. Small PRs, merged every day or two; no stacks. Draft PR first; the owner marks it ready and merges. No e2e tests for now. Tests must not depend on today's date. See `docs/agents/ci.md`.
 
 ### Domain docs
 
