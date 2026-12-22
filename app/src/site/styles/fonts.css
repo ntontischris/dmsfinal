@@ -1,0 +1,11 @@
+/* «Devre», όπως στο h34: Satoshi (Fontshare, δωρεάν άδεια, από το CDN τους όπως στο brand.css των Χώρων) για λατινικά,
+   αριθμούς και σύμβολα, και Manrope (OFL, το αρχείο της ταυτότητας, μέσα στο repo) για τα ελληνικά. Η Manrope του Fontsource
+   έχει άλλες μετρικές και άλλαζε τα ύψη γραμμών, γι' αυτό εδώ μπαίνει το ίδιο αρχείο με το h34. */
+@font-face { font-family: "Devre"; font-weight: 400; font-display: swap; src: url("https://cdn.fontshare.com/wf/TTX2Z3BF3P6Y5BQT3IV2VNOK6FL22KUT/7QYRJOI3JIMYHGY6CH7SOIFRQLZOLNJ6/KFIAZD4RUMEZIYV6FQ3T3GP5PDBDB6JY.woff2") format("woff2"); unicode-range: U+0000-036F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2100-2122; }
+@font-face { font-family: "Devre"; font-weight: 700; font-display: swap; src: url("https://cdn.fontshare.com/wf/LAFFD4SDUCDVQEXFPDC7C53EQ4ZELWQI/PXCT3G6LO6ICM5I3NTYENYPWJAECAWDD/GHM6WVH6MILNYOOCXHXB5GTSGNTMGXZR.woff2") format("woff2"); unicode-range: U+0000-036F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2100-2122; }
+@font-face { font-family: "Devre"; font-weight: 900; font-display: swap; src: url("https://cdn.fontshare.com/wf/NHPGVFYUXYXE33DZ75OIT4JFGHITX5PE/PSUTMASCDJTVPERDYJZPN23BVUFUCQIF/J64QX5IPOHK56I2KYUNBQ5M2XWZEYKYX.woff2") format("woff2"); unicode-range: U+0000-036F, U+1E00-1EFF, U+2000-206F, U+20AC, U+2100-2122; }
+@font-face { font-family: "Devre"; font-weight: 400; font-display: swap; src: url("/site/fonts/Manrope-Variable.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+@font-face { font-family: "Devre"; font-weight: 700; font-display: swap; src: url("/site/fonts/Manrope-Variable.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+@font-face { font-family: "Devre"; font-weight: 900; font-display: swap; src: url("/site/fonts/Manrope-Variable.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; }
+/* Η Manrope και ως εφεδρική για ό,τι λείπει από τη Satoshi (π.χ. βέλη). */
+@font-face { font-family: "Manrope"; font-weight: 200 900; font-display: swap; src: url("/site/fonts/Manrope-Variable.woff2") format("woff2"); }

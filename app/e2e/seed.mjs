@@ -587,3 +587,34 @@ for (const P of ["desktop", "mobile"]) {
   await insertPlain("team_user_roles", { user_id: created.user.id, role_id: productionRole });
 }
 console.log("seed: Αλλαγή κωδικού");
+
+// ───────────── Ιστοσελίδα: φανταστικό περιεχόμενο για το e2e/site-public.spec.ts ─────────────
+// Δύο δικές μας παραγωγές δημοσιευμένες και μία Δουλειά πελάτη κρυφή.
+// Τα κλειδιά δείχνουν σε αρχεία που δεν υπάρχουν στο CI: μετράει η δομή, όχι οι εικόνες.
+const siteImage = (n) => `img/00000000-0000-4000-8000-${String(n).padStart(12, "0")}.jpg`;
+await insertPlain("website_sectors", {
+  slug: "corporate-videos", name_el: "Corporate Videos", intro_el: "Ένας φανταστικός τομέας για τα τεστ, με όνομα από τις υπηρεσίες της φόρμας.",
+  graphic: "motion", is_shown: true, sort_order: 1,
+});
+const siteWork = (n, values) => ({
+  industry_el: "Δοκιμές", services_el: "Reels", card_image_key: siteImage(n), card_image_alt_el: "Δοκιμαστική κάρτα",
+  // Όλες οι γραμμές με τις ίδιες στήλες: σε μαζική εισαγωγή το PostgREST δίνει null σε όσες λείπουν, όχι το default.
+  is_featured: false, is_own_production: false, is_shown: false, deeds_el: null, shoot_el: null,
+  sort_order: n, ...values,
+});
+await insertPlain("website_works", [
+  siteWork(1, {
+    slug: "e2e-proti", client_name: "Πρώτη Δοκιμή", is_own_production: true, is_featured: true, is_shown: true,
+    lead_el: "Μια φανταστική ιστορία για τα τεστ.", cover_key: siteImage(11), cover_alt_el: "Δοκιμαστικό εξώφυλλο",
+    deeds_el: ["Γύρισμα", "Μοντάζ"], shoot_el: "Ένα φανταστικό γύρισμα.",
+  }),
+  siteWork(2, {
+    slug: "e2e-defteri", client_name: "Δεύτερη Δοκιμή", is_own_production: true, is_shown: true,
+    lead_el: "Άλλη μία φανταστική ιστορία.", cover_key: siteImage(12), cover_alt_el: "Δεύτερο εξώφυλλο",
+  }),
+  siteWork(3, {
+    slug: "e2e-krifi", client_name: "Κρυφή Δοκιμή", lead_el: "Δεν φαίνεται, είναι κρυφή.",
+    cover_key: siteImage(13), cover_alt_el: "Κρυφό εξώφυλλο",
+  }),
+]);
+console.log("seed: Ιστοσελίδα");

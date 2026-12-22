@@ -92,6 +92,25 @@ const DETAIL_SCREENS: readonly DetailScreen[] = [
     parent: "L1",
   },
   { code: "M2", title: "Εξαγωγή", route: "/app/reports/export", parent: "M1" },
+  // Οι καρτέλες της Ιστοσελίδας μετά τους Τομείς (Q1). Η καταχώριση ανοίγει στην ίδια διαδρομή με ?item=.
+  {
+    code: "Q2",
+    title: "Δουλειές και case studies",
+    route: "/app/website/work",
+    parent: "Q1",
+  },
+  {
+    code: "Q3",
+    title: "Λογότυπα πελατών",
+    route: "/app/website/logos",
+    parent: "Q1",
+  },
+  {
+    code: "Q4",
+    title: "Ομάδα στην Ιστοσελίδα",
+    route: "/app/website/team",
+    parent: "Q1",
+  },
   {
     code: "N6",
     title: "Πρόσκληση",

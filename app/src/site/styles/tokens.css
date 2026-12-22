@@ -1,0 +1,48 @@
+/* Ιστοσελίδα (#289): τα χρώματα του h34 (Brand Guidelines §3), μόνο κάτω από το .dm-site (αρχική) και το .dm-case (σελίδες έργων).
+   Είναι αρχείο tokens (scripts/check-design.mjs): μόνο εδώ γράφονται χρώματα με το χέρι. */
+.dm-site,
+.dm-case {
+  --butter: #EBD68E;
+  --deep: #0F192B;
+  --line: rgba(163,177,241,.22);
+  --line-dark: rgba(6,13,20,.16);
+  --line-strong: rgba(163,177,241,.45);
+  --midnight: #060D14;
+  --midnight-a00: rgba(6,13,20,0);
+  --midnight-a06: rgba(6,13,20,.06);
+  --midnight-a16: rgba(6,13,20,.16);
+  --midnight-a25: rgba(6,13,20,.25);
+  --midnight-a30: rgba(6,13,20,.3);
+  --midnight-a35: rgba(6,13,20,.35);
+  --midnight-a40: rgba(6,13,20,.4);
+  --midnight-a55: rgba(6,13,20,.55);
+  --midnight-a60: rgba(6,13,20,.6);
+  --midnight-a62: rgba(6,13,20,.62);
+  --midnight-a70: rgba(6,13,20,.7);
+  --midnight-a72: rgba(6,13,20,.72);
+  --midnight-a80: rgba(6,13,20,.8);
+  --midnight-a84: rgba(6,13,20,.84);
+  --midnight-a85: rgba(6,13,20,.85);
+  --midnight-a90: rgba(6,13,20,.9);
+  --midnight-a92: rgba(6,13,20,.92);
+  --midnight-a94: rgba(6,13,20,.94);
+  --mist: #F5F6F7;
+  --peri: #A3B1F1;
+  --peri-100: #D7DEF2;
+  --peri-200: #BDC8EF;
+  --peri-a09: rgba(163,177,241,.09);
+  --peri-a22: rgba(163,177,241,.22);
+  --peri-a30: rgba(163,177,241,.3);
+  --peri-a45: rgba(163,177,241,.45);
+  --rec: #F7422F;
+  --white: #FFFFFF;
+  --white-a22: rgba(255,255,255,.22);
+  --white-a85: rgba(255,255,255,.85);
+  --white-a95: rgba(255,255,255,.95);
+}
+
+/* Το φόντο της σελίδας γύρω από το site (overscroll, κενά) μένει Midnight. */
+body:has(> .dm-site),
+body:has(> .dm-case) {
+  background: #060D14;
+}
