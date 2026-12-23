@@ -8,7 +8,7 @@ import type { ClientPageCtx } from "./b2-context";
 
 // Ό,τι μένει ορατό κάτω από την κεφαλίδα της Σελίδας Πελάτη: σημειώματα πρόσβασης/διπλού και «Χρειάζεται προσοχή».
 
-// Το ?tab= ανοίγει το κουτί που έχει την ενότητα (βλ. openBoxOf).
+// Το ?tab= ανοίγει την καρτέλα που έχει την ενότητα (βλ. currentTabOf).
 export const clientTabHref = (clientId: string, tab: string): string =>
   hrefOf("B2", { id: clientId, tab });
 

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-// Τα κομμάτια της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (money-lines.css): κλειστό κουτί με τίτλο και υπόδειξη,
-// και γραμμή με πλακίδιο, ετικέτα, όνομα, ποσό και γρήγορα κουμπιά.
+// Τα κομμάτια της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (money-lines.css): ενότητα με τίτλο, και γραμμή με πλακίδιο, ετικέτα, όνομα, ποσό και γρήγορα κουμπιά.
 
 export const initialsOf = (name: string): string =>
   name
@@ -12,27 +11,7 @@ export const initialsOf = (name: string): string =>
     .map((word) => word[0]?.toUpperCase() ?? "")
     .join("");
 
-export function Box(props: {
-  title: string;
-  hint: string;
-  id?: string;
-  isOpen?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section id={props.id} className="b2-box-wrap">
-      <details className="ml-box" open={props.isOpen}>
-        <summary>
-          <h2 className="ml-box-title">{props.title}</h2>
-          <small>{props.hint}</small>
-        </summary>
-        <div className="b2-box-body">{props.children}</div>
-      </details>
-    </section>
-  );
-}
-
-// Ενότητα μέσα σε κουτί (π.χ. «Ευκαιρίες» μέσα στις «Δουλειές»), με δικό της τίτλο και άγκυρα.
+// Ενότητα μέσα σε καρτέλα (π.χ. «Άνθρωποι» μέσα στα «Στοιχεία»), με δικό της τίτλο και άγκυρα.
 export function Sub(props: {
   id?: string;
   title: string;

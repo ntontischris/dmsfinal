@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { SpacesClientUsers } from "@/modules/access";
 import { SpacesGdprClientSection } from "@/modules/gdpr";
@@ -8,37 +8,26 @@ import { hrefOf } from "@/spaces/data/screens";
 import { ErrorNotice, fmtDate, fmtMoney } from "@/spaces/screens/shared";
 
 import { ActivityLog } from "./b2-activity-log";
-import { Box, BoxLinks, Line, Lines, Sub } from "./b2-box";
+import { BoxLinks, Line, Lines, Sub } from "./b2-box";
 import type { ClientPageCtx } from "./b2-context";
-import { Summary, summaryHint } from "./b2-overview";
-import { CLIENT_BOX_LABELS, type ClientBox } from "./b2-page-model";
+import { Details, Overview } from "./b2-overview";
+import { CLIENT_TAB_LABELS, type ClientTab } from "./b2-page-model";
 import { AgreementLines, ChatLink, OpportunityLines } from "./b2-sections";
 import { ProductionsSection } from "./b2-productions";
 
-// Η Σελίδα Πελάτη κάτω από την κεφαλίδα: πέντε κλειστά κουτιά (Σύνοψη, Άνθρωποι, Δουλειές, Επικοινωνία, Καρτέλα).
-// Το ?tab= (παλιές καρτέλες και ονόματα κουτιών) ανοίγει το δικό του κουτί.
+// Η Σελίδα Πελάτη κάτω από την κεφαλίδα: επτά καρτέλες (Επισκόπηση, Ευκαιρίες, Συμφωνίες, Παραγωγές, Χρήματα,
+// Επικοινωνία, Στοιχεία). Κάθε καρτέλα είναι σύνδεσμος ?tab=, και φορτώνει μόνο ό,τι δείχνει η τρέχουσα.
 
-interface BoxProps {
+interface TabProps {
   ctx: ClientPageCtx;
-  isOpen: boolean;
 }
 
-const peopleHint = (ctx: ClientPageCtx): string => {
-  if (!ctx.allowed.includes("users")) return "GDPR του Πελάτη";
-  return ctx.d.isOwner
-    ? "Χρήστες του Πελάτη, προσκλήσεις και GDPR"
-    : "Χρήστες του Πελάτη και προσκλήσεις";
-};
-
-function PeopleBox({ ctx, isOpen }: BoxProps) {
+function People({ ctx }: TabProps) {
+  const hasUsers = ctx.allowed.includes("users");
+  if (!hasUsers && !ctx.d.isOwner) return null;
   return (
-    <Box
-      id="b2-people"
-      title={CLIENT_BOX_LABELS.people}
-      hint={peopleHint(ctx)}
-      isOpen={isOpen}
-    >
-      {ctx.allowed.includes("users") && (
+    <Sub id="b2-people" title="Άνθρωποι">
+      {hasUsers && (
         <SpacesClientUsers
           clientId={ctx.client.id}
           clientName={ctx.client.name}
@@ -46,74 +35,43 @@ function PeopleBox({ ctx, isOpen }: BoxProps) {
         />
       )}
       {ctx.d.isOwner && <SpacesGdprClientSection clientId={ctx.client.id} />}
-    </Box>
+    </Sub>
   );
 }
 
-const forgottenText = (ctx: ClientPageCtx): string | null => {
-  const count = ctx.d.openRows.filter((row) => row.isForgotten).length;
-  if (count === 0) return null;
-  return count === 1 ? "1 ξεχασμένη" : `${count} ξεχασμένες`;
-};
-
-const workHint = (ctx: ClientPageCtx): string =>
-  [
-    `${ctx.d.openRows.length} ανοιχτές Ευκαιρίες`,
-    forgottenText(ctx),
-    ctx.allowed.includes("agreements")
-      ? (ctx.d.activeAgreement ?? "καμία ενεργή Συμφωνία")
-      : null,
-    ctx.allowed.includes("productions") ? "Παραγωγές" : null,
-  ]
-    .filter((part): part is string => part !== null)
-    .join(" · ");
-
-// Ευκαιρίες, Συμφωνίες και Παραγωγές του Πελάτη. Οι Παραγωγές φορτώνουν μόνο όταν το κουτί ανοίγει από το ?tab=· αλλιώς σύνδεσμος.
-function WorkBox({ ctx, isOpen }: BoxProps) {
-  const agreements = ctx.data.agreements ?? [];
+function OpportunitiesTab({ ctx }: TabProps) {
   return (
-    <Box
-      id="b2-work"
-      title={CLIENT_BOX_LABELS.work}
-      hint={workHint(ctx)}
-      isOpen={isOpen}
-    >
+    <Sub id="b2-opportunities" title="Ευκαιρίες">
       {/* «Νέα Ευκαιρία» είναι στην κεφαλίδα της σελίδας. */}
-      <Sub id="b2-opportunities" title="Ευκαιρίες">
-        <OpportunityLines
-          rows={ctx.d.rows}
-          empty="Καμία Ευκαιρία για αυτόν τον Πελάτη."
-        />
-        <BoxLinks>
-          <Link href={hrefOf("B3")}>Όλο το Pipeline</Link>
-        </BoxLinks>
-      </Sub>
-      {ctx.allowed.includes("agreements") && (
-        <Sub id="b2-agreements" title="Συμφωνίες">
-          <AgreementLines agreements={agreements} />
-          <BoxLinks>
-            <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
-          </BoxLinks>
-        </Sub>
-      )}
-      {ctx.allowed.includes("productions") && (
-        <Sub id="b2-productions" title="Παραγωγές">
-          {isOpen ? (
-            <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
-              <ProductionsSection clientId={ctx.client.id} />
-            </Suspense>
-          ) : (
-            <BoxLinks>
-              <Link
-                href={hrefOf("B2", { id: ctx.client.id, tab: "productions" })}
-              >
-                Δες τις Παραγωγές
-              </Link>
-            </BoxLinks>
-          )}
-        </Sub>
-      )}
-    </Box>
+      <OpportunityLines
+        rows={ctx.d.rows}
+        empty="Καμία Ευκαιρία για αυτόν τον Πελάτη."
+      />
+      <BoxLinks>
+        <Link href={hrefOf("B3")}>Όλο το Pipeline</Link>
+      </BoxLinks>
+    </Sub>
+  );
+}
+
+function AgreementsTab({ ctx }: TabProps) {
+  return (
+    <Sub id="b2-agreements" title="Συμφωνίες">
+      <AgreementLines agreements={ctx.data.agreements ?? []} />
+      <BoxLinks>
+        <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
+      </BoxLinks>
+    </Sub>
+  );
+}
+
+function ProductionsTab({ ctx }: TabProps) {
+  return (
+    <Sub id="b2-productions" title="Παραγωγές">
+      <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
+        <ProductionsSection clientId={ctx.client.id} />
+      </Suspense>
+    </Sub>
   );
 }
 
@@ -138,25 +96,12 @@ function Activities({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-const commsHint = (ctx: ClientPageCtx): string => {
-  const rows = ctx.data.activities;
-  if (rows === null || !ctx.allowed.includes("activities"))
-    return "Συνομιλία και ό,τι στάλθηκε";
-  if (rows.length === 0) return "Καμία Δραστηριότητα ακόμα";
-  return `${rows.length} Δραστηριότητες · τελευταία ${rows[0]?.when ?? ""}`;
-};
-
 // Συνομιλία, Τι στάλθηκε και Δραστηριότητες.
-function CommsBox({ ctx, isOpen }: BoxProps) {
+function CommsTab({ ctx }: TabProps) {
   const has = (tab: "chat" | "activities" | "dispatches") =>
     ctx.allowed.includes(tab);
   return (
-    <Box
-      id="b2-comms"
-      title={CLIENT_BOX_LABELS.comms}
-      hint={commsHint(ctx)}
-      isOpen={isOpen}
-    >
+    <>
       {has("chat") && (
         <Sub id="b2-chat" title="Συνομιλία">
           <ChatLink clientId={ctx.client.id} />
@@ -176,7 +121,7 @@ function CommsBox({ ctx, isOpen }: BoxProps) {
           <Activities ctx={ctx} />
         </Sub>
       )}
-    </Box>
+    </>
   );
 }
 
@@ -201,44 +146,44 @@ function OverdueInvoices({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-const ledgerHint = (ctx: ClientPageCtx): string =>
-  ctx.d.money ??
-  (ctx.data.ledgerEntries.length === 0
-    ? "Καμία κίνηση ακόμα"
-    : `υπόλοιπο ${fmtMoney(ctx.data.ledger?.balance ?? 0)}`);
+function LedgerLines({
+  entries,
+}: {
+  entries: ClientPageCtx["data"]["ledgerEntries"];
+}) {
+  return (
+    <Lines label="Κινήσεις">
+      {entries.map((entry, index) => (
+        <Line
+          key={`${entry.date}-${index}`}
+          mark={entry.debit > 0 ? "+" : "−"}
+          tag={fmtDate(entry.date)}
+          title={entry.label}
+          amount={
+            <>
+              {entry.debit > 0
+                ? `+${fmtMoney(entry.debit)}`
+                : `−${fmtMoney(entry.credit)}`}
+              <small>υπόλοιπο {fmtMoney(entry.running)}</small>
+            </>
+          }
+        />
+      ))}
+    </Lines>
+  );
+}
 
 // Η Καρτέλα Πελάτη μέσα στη σελίδα, με σύνδεσμο στην πλήρη.
-function LedgerBox({ ctx, isOpen }: BoxProps) {
+function MoneyTab({ ctx }: TabProps) {
   const entries = ctx.data.ledgerEntries;
   return (
-    <Box
-      id="b2-ledger"
-      title={CLIENT_BOX_LABELS.ledger}
-      hint={ledgerHint(ctx)}
-      isOpen={isOpen}
-    >
+    <Sub id="b2-ledger" title="Καρτέλα Πελάτη">
+      {ctx.d.money && <p className="b2-line">{ctx.d.money}</p>}
       <OverdueInvoices ctx={ctx} />
       {entries.length === 0 ? (
         <p className="ml-empty">Καμία κίνηση ακόμα.</p>
       ) : (
-        <Lines label="Κινήσεις">
-          {entries.map((entry, index) => (
-            <Line
-              key={`${entry.date}-${index}`}
-              mark={entry.debit > 0 ? "+" : "−"}
-              tag={fmtDate(entry.date)}
-              title={entry.label}
-              amount={
-                <>
-                  {entry.debit > 0
-                    ? `+${fmtMoney(entry.debit)}`
-                    : `−${fmtMoney(entry.credit)}`}
-                  <small>υπόλοιπο {fmtMoney(entry.running)}</small>
-                </>
-              }
-            />
-          ))}
-        </Lines>
+        <LedgerLines entries={entries} />
       )}
       {ctx.data.ledgerFull && (
         <BoxLinks>
@@ -247,32 +192,65 @@ function LedgerBox({ ctx, isOpen }: BoxProps) {
           </Link>
         </BoxLinks>
       )}
-    </Box>
+    </Sub>
   );
 }
 
-export function ClientBoxes({
+function DetailsTab({ ctx }: TabProps) {
+  return (
+    <>
+      <Details ctx={ctx} />
+      <People ctx={ctx} />
+    </>
+  );
+}
+
+const PANELS: Readonly<Record<ClientTab, (props: TabProps) => ReactNode>> = {
+  overview: Overview,
+  opportunities: OpportunitiesTab,
+  agreements: AgreementsTab,
+  productions: ProductionsTab,
+  money: MoneyTab,
+  comms: CommsTab,
+  details: DetailsTab,
+};
+
+// Ο αριθμός δίπλα στην καρτέλα, όπου λέει κάτι: ανοιχτές Ευκαιρίες, Συμφωνίες.
+const countOf = (ctx: ClientPageCtx, tab: ClientTab): number | null => {
+  if (tab === "opportunities") return ctx.d.openRows.length;
+  if (tab === "agreements") return ctx.data.agreements?.length ?? null;
+  return null;
+};
+
+export function ClientTabs({
   ctx,
-  open,
+  current,
 }: {
   ctx: ClientPageCtx;
-  open: ClientBox | null;
+  current: ClientTab;
 }) {
-  const has = (box: ClientBox) => ctx.boxes.includes(box);
+  const Panel = PANELS[current];
   return (
-    <div className="ml-stack">
-      <Box
-        id="b2-summary"
-        title={CLIENT_BOX_LABELS.summary}
-        hint={summaryHint(ctx)}
-        isOpen={open === "summary"}
-      >
-        <Summary ctx={ctx} />
-      </Box>
-      {has("people") && <PeopleBox ctx={ctx} isOpen={open === "people"} />}
-      <WorkBox ctx={ctx} isOpen={open === "work"} />
-      {has("comms") && <CommsBox ctx={ctx} isOpen={open === "comms"} />}
-      {has("ledger") && <LedgerBox ctx={ctx} isOpen={open === "ledger"} />}
-    </div>
+    <>
+      <nav className="tabs b2-tabs" aria-label="Ενότητες Πελάτη">
+        {ctx.tabs.map((tab) => {
+          const count = countOf(ctx, tab);
+          return (
+            <Link
+              key={tab}
+              className="tab"
+              href={hrefOf("B2", { id: ctx.client.id, tab })}
+              aria-current={tab === current ? "page" : undefined}
+            >
+              {CLIENT_TAB_LABELS[tab]}
+              {count ? <span className="b2-tab-count">{count}</span> : null}
+            </Link>
+          );
+        })}
+      </nav>
+      <section className="ml-box b2-panel" aria-label={CLIENT_TAB_LABELS[current]}>
+        <Panel ctx={ctx} />
+      </section>
+    </>
   );
 }

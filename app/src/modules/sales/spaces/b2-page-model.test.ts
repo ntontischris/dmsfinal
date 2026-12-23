@@ -5,11 +5,11 @@ import type { Step } from "@/spaces/kit/steps";
 import type { Opportunity } from "../types";
 import { relationshipSteps } from "./b2-adapter";
 import {
-  clientBoxesFor,
+  clientTabsFor,
+  currentTabOf,
   leadSentence,
   moneySentence,
   nextStepOf,
-  openBoxOf,
   stageOf,
   shownSteps,
 } from "./b2-page-model";
@@ -203,59 +203,62 @@ describe("shownSteps", () => {
   });
 });
 
-describe("openBoxOf", () => {
-  const all = clientBoxesFor(
-    [
-      "details",
-      "users",
+describe("currentTabOf", () => {
+  const all = clientTabsFor([
+    "details",
+    "users",
+    "opportunities",
+    "agreements",
+    "productions",
+    "chat",
+    "activities",
+    "dispatches",
+    "ledger",
+  ]);
+
+  it("should list the seven tabs in order", () => {
+    expect(all).toEqual([
+      "overview",
       "opportunities",
       "agreements",
       "productions",
-      "chat",
-      "activities",
-      "dispatches",
-      "ledger",
-    ],
-    false,
-  );
-
-  it("should list the five boxes in order", () => {
-    expect(all).toEqual(["summary", "people", "work", "comms", "ledger"]);
+      "money",
+      "comms",
+      "details",
+    ]);
   });
 
   it.each([
-    ["details", "summary"],
-    ["overview", "summary"],
-    ["users", "people"],
-    ["opportunities", "work"],
-    ["agreements", "work"],
-    ["productions", "work"],
-    ["sales", "work"],
-    ["finance", "ledger"],
-    ["ledger", "ledger"],
+    ["overview", "overview"],
+    ["summary", "overview"],
+    ["details", "details"],
+    ["users", "details"],
+    ["people", "details"],
+    ["opportunities", "opportunities"],
+    ["work", "opportunities"],
+    ["sales", "opportunities"],
+    ["agreements", "agreements"],
+    ["productions", "productions"],
+    ["finance", "money"],
+    ["ledger", "money"],
     ["chat", "comms"],
     ["activities", "comms"],
     ["dispatches", "comms"],
-    ["people", "people"],
-  ])("should open the box of ?tab=%s (%s)", (tab, box) => {
-    expect(openBoxOf(tab, all)).toBe(box);
+  ])("should open the tab of ?tab=%s (%s)", (param, tab) => {
+    expect(currentTabOf(param, all)).toBe(tab);
   });
 
-  it("should open no box for a missing, unknown or hidden tab", () => {
-    expect(openBoxOf(undefined, all)).toBeNull();
-    expect(openBoxOf("nope", all)).toBeNull();
-    const granted = clientBoxesFor(
-      ["details", "opportunities", "agreements"],
-      false,
-    );
-    expect(granted).toEqual(["summary", "work"]);
-    expect(openBoxOf("ledger", granted)).toBeNull();
-    expect(openBoxOf("agreements", granted)).toBe("work");
-  });
-
-  it("should show the people box for GDPR alone", () => {
-    expect(clientBoxesFor(["details", "opportunities"], true)).toContain(
-      "people",
-    );
+  it("should fall back to the overview for a missing, unknown or hidden tab", () => {
+    expect(currentTabOf(undefined, all)).toBe("overview");
+    expect(currentTabOf("nope", all)).toBe("overview");
+    const granted = clientTabsFor(["details", "opportunities", "agreements"]);
+    expect(granted).toEqual([
+      "overview",
+      "opportunities",
+      "agreements",
+      "details",
+    ]);
+    expect(currentTabOf("ledger", granted)).toBe("overview");
+    expect(currentTabOf("agreements", granted)).toBe("agreements");
   });
 });

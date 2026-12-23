@@ -1,5 +1,5 @@
 // B2 Σελίδα Πελάτη: καθαρές συναρτήσεις για την κορυφή-ενημέρωση (στάδιο, πρόταση-σύνοψη, Επόμενο βήμα, χρήματα ως
-// πρόταση) και για τα πέντε κλειστά κουτιά, με τις διευθύνσεις ?tab= να ανοίγουν το σωστό κουτί.
+// πρόταση) και για τις επτά καρτέλες, με τις διευθύνσεις ?tab= να ανοίγουν τη σωστή.
 
 import type { Step } from "@/spaces/kit/steps";
 import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
@@ -7,66 +7,75 @@ import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
 import type { Opportunity } from "../types";
 import type { B2Ledger, B2Tab } from "./b2-adapter";
 
-// Τα πέντε κλειστά κουτιά της σελίδας, στη σειρά τους.
-export type ClientBox = "summary" | "people" | "work" | "comms" | "ledger";
+// Οι επτά καρτέλες της σελίδας, στη σειρά τους (όπως στο παλιό DMS: όλα του Πελάτη σε ένα μέρος).
+export type ClientTab =
+  | "overview"
+  | "opportunities"
+  | "agreements"
+  | "productions"
+  | "money"
+  | "comms"
+  | "details";
 
-export const CLIENT_BOX_LABELS: Readonly<Record<ClientBox, string>> = {
-  summary: "Σύνοψη",
-  people: "Άνθρωποι",
-  work: "Δουλειές",
+export const CLIENT_TAB_LABELS: Readonly<Record<ClientTab, string>> = {
+  overview: "Επισκόπηση",
+  opportunities: "Ευκαιρίες",
+  agreements: "Συμφωνίες",
+  productions: "Παραγωγές",
+  money: "Χρήματα",
   comms: "Επικοινωνία",
-  ledger: "Καρτέλα",
+  details: "Στοιχεία",
 };
 
-// Οι διευθύνσεις ?tab= (παλιές καρτέλες, οι πέντε ενωμένες και τα ονόματα των κουτιών) ανοίγουν το σωστό κουτί.
-export const BOX_OF_TAB: Readonly<Record<string, ClientBox>> = {
-  details: "summary",
-  overview: "summary",
-  summary: "summary",
-  users: "people",
-  people: "people",
-  opportunities: "work",
-  agreements: "work",
-  productions: "work",
-  sales: "work",
-  work: "work",
+// Οι διευθύνσεις ?tab= (οι παλιές καρτέλες, τα ονόματα των παλιών κουτιών και των νέων καρτελών) ανοίγουν τη σωστή.
+export const TAB_OF_PARAM: Readonly<Record<string, ClientTab>> = {
+  overview: "overview",
+  summary: "overview",
+  opportunities: "opportunities",
+  sales: "opportunities",
+  work: "opportunities",
+  agreements: "agreements",
+  productions: "productions",
+  money: "money",
+  ledger: "money",
+  finance: "money",
+  comms: "comms",
   chat: "comms",
   activities: "comms",
   dispatches: "comms",
-  comms: "comms",
-  ledger: "ledger",
-  finance: "ledger",
+  details: "details",
+  users: "details",
+  people: "details",
 };
 
-// Ποια κουτιά βλέπει ο Χρήστης, από τις ενότητες που δικαιούται. «Άνθρωποι» όταν βλέπει Χρήστες Πελάτη ή GDPR.
-export const clientBoxesFor = (
-  allowed: readonly B2Tab[],
-  hasGdpr: boolean,
-): ClientBox[] =>
+// Ποιες καρτέλες βλέπει ο Χρήστης, από τις ενότητες που δικαιούται. Επισκόπηση, Ευκαιρίες και Στοιχεία πάντα.
+export const clientTabsFor = (allowed: readonly B2Tab[]): ClientTab[] =>
   (
     [
-      ["summary", true],
-      ["people", allowed.includes("users") || hasGdpr],
-      ["work", true],
+      ["overview", true],
+      ["opportunities", true],
+      ["agreements", allowed.includes("agreements")],
+      ["productions", allowed.includes("productions")],
+      ["money", allowed.includes("ledger")],
       [
         "comms",
         ["chat", "activities", "dispatches"].some((tab) =>
           allowed.includes(tab as B2Tab),
         ),
       ],
-      ["ledger", allowed.includes("ledger")],
+      ["details", true],
     ] as const
   )
     .filter(([, isOn]) => isOn)
-    .map(([box]) => box);
+    .map(([tab]) => tab);
 
-// Το κουτί που ανοίγει από το ?tab=· κανένα όταν δεν υπάρχει ή δεν επιτρέπεται.
-export const openBoxOf = (
+// Η καρτέλα που ανοίγει από το ?tab=· η Επισκόπηση όταν δεν υπάρχει, είναι άγνωστη ή δεν επιτρέπεται.
+export const currentTabOf = (
   value: string | undefined,
-  boxes: readonly ClientBox[],
-): ClientBox | null => {
-  const box = value === undefined ? undefined : BOX_OF_TAB[value];
-  return box !== undefined && boxes.includes(box) ? box : null;
+  tabs: readonly ClientTab[],
+): ClientTab => {
+  const tab = value === undefined ? undefined : TAB_OF_PARAM[value];
+  return tab !== undefined && tabs.includes(tab) ? tab : "overview";
 };
 
 // Η «Ανανέωση» φαίνεται μόνο όταν ανάψει (τρέχουσα)· αλλιώς η σχέση δείχνει 3 βήματα.
