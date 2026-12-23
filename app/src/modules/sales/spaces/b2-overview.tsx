@@ -5,7 +5,7 @@ import { hrefOf } from "@/spaces/data/screens";
 import { ErrorNotice, fmtMoney } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
-import { BoxLinks, Sub } from "./b2-box";
+import { BoxLinks, Line, Lines, Sub, initialsOf } from "./b2-box";
 import { ClientContact } from "./b2-contact";
 import type { ClientPageCtx } from "./b2-context";
 import { loadClientInvoices } from "./b2-invoices";
@@ -64,11 +64,21 @@ export function Details({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-function Tile({ label, value, isLate }: { label: string; value: string; isLate?: boolean }) {
+// Ένα νούμερο της Επισκόπησης, στο κάδρο των καρτών των «Χρημάτων» (money-reel), χωρίς σύνδεσμο.
+function Tile(props: { index: number; label: string; value: string; isLate?: boolean }) {
   return (
-    <div data-tone={isLate ? "late" : undefined}>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+    <div
+      className="money-reel b2-stat"
+      data-tone={props.isLate ? undefined : "text"}
+      data-urgent={props.isLate ? "" : undefined}
+    >
+      <span className="money-reel-vf" aria-hidden />
+      <span className="money-reel-top">
+        {String(props.index).padStart(2, "0")}
+        {props.isLate && <i className="money-rec">ΚΑΘΥΣΤΕΡΕΙ</i>}
+      </span>
+      <strong className="b2-stat-value">{props.value}</strong>
+      <span className="money-reel-title">{props.label}</span>
     </div>
   );
 }
@@ -84,52 +94,53 @@ async function Numbers({ ctx }: { ctx: ClientPageCtx }) {
     seesInvoices ? loadClientInvoices(ctx.client.id) : null,
   ]);
   const totals = invoices === null ? null : invoiceTotals(invoices);
-  const balance = ctx.data.ledger?.balance ?? null;
-  if (productions === null && totals === null && balance === null) return null;
+  const balance = seesMoney ? (ctx.data.ledger?.balance ?? null) : null;
+  const tiles = [
+    productions && { label: "Παραγωγές", value: String(productions.length) },
+    totals && { label: "Τιμολογήθηκαν", value: fmtMoney(totals.invoiced) },
+    totals && { label: "Πληρώθηκαν", value: fmtMoney(totals.paid) },
+    balance !== null && {
+      label: balance < 0 ? "Πίστωση" : "Ανεξόφλητο",
+      value: fmtMoney(Math.abs(balance)),
+      isLate: (ctx.data.ledger?.overdue ?? 0) > 0,
+    },
+  ].filter((tile) => !!tile);
+  if (tiles.length === 0) return null;
   return (
-    <dl className="b2-numbers">
-      {productions !== null && (
-        <Tile label="Παραγωγές" value={String(productions.length)} />
-      )}
-      {totals !== null && (
-        <>
-          <Tile label="Τιμολογήθηκαν" value={fmtMoney(totals.invoiced)} />
-          <Tile label="Πληρώθηκαν" value={fmtMoney(totals.paid)} />
-        </>
-      )}
-      {seesMoney && balance !== null && (
-        <Tile
-          label={balance < 0 ? "Πίστωση" : "Ανεξόφλητο"}
-          value={fmtMoney(Math.abs(balance))}
-          isLate={(ctx.data.ledger?.overdue ?? 0) > 0}
-        />
-      )}
-    </dl>
+    <div className="b2-numbers">
+      {tiles.map((tile, index) => (
+        <Tile key={tile.label} index={index + 1} {...tile} />
+      ))}
+    </div>
   );
 }
 
-const linkOr = (value: string, href: string) =>
-  value ? <a href={href}>{value}</a> : "—";
-
-// Τα στοιχεία επικοινωνίας, μόνο για ανάγνωση· αλλάζουν στην «Επεξεργασία».
+// Τα στοιχεία επικοινωνίας ως γραμμές, μόνο για ανάγνωση· αλλάζουν στην «Επεξεργασία». Τα κενά δεν φαίνονται.
 function Contact({ ctx }: { ctx: ClientPageCtx }) {
   const { client } = ctx;
+  const rows = [
+    { mark: initialsOf(client.contactName), tag: "Πρόσωπο", value: client.contactName, href: undefined },
+    { mark: "@", tag: "Email", value: client.contactEmail, href: `mailto:${client.contactEmail}` },
+    { mark: "☎", tag: "Τηλέφωνο", value: client.contactPhone, href: `tel:${client.contactPhone}` },
+    { mark: "⌂", tag: "Διεύθυνση", value: [client.address, client.city].filter(Boolean).join(", "), href: undefined },
+    { mark: "#", tag: "ΑΦΜ", value: client.afm ?? "", href: undefined },
+  ].filter((row) => row.value);
   return (
     <Sub id="b2-reach" title="Στοιχεία επικοινωνίας">
-      <dl className="ml-kv">
-        <dt>Πρόσωπο</dt>
-        <dd>{dash(client.contactName)}</dd>
-        <dt>Email</dt>
-        <dd>{linkOr(client.contactEmail, `mailto:${client.contactEmail}`)}</dd>
-        <dt>Τηλέφωνο</dt>
-        <dd>{linkOr(client.contactPhone, `tel:${client.contactPhone}`)}</dd>
-        <dt>Διεύθυνση</dt>
-        <dd>{dash([client.address, client.city].filter(Boolean).join(", "))}</dd>
-        <dt>ΑΦΜ</dt>
-        <dd>
-          <span className="num">{client.afm ?? "—"}</span>
-        </dd>
-      </dl>
+      {rows.length === 0 ? (
+        <p className="ml-empty">Κανένα στοιχείο ακόμα· πρόσθεσέ τα στην Επεξεργασία.</p>
+      ) : (
+        <Lines label="Στοιχεία επικοινωνίας">
+          {rows.map((row) => (
+            <Line
+              key={row.tag}
+              mark={row.mark}
+              tag={row.tag}
+              title={row.href ? <a href={row.href}>{row.value}</a> : row.value}
+            />
+          ))}
+        </Lines>
+      )}
     </Sub>
   );
 }
@@ -146,16 +157,17 @@ function Recent({ ctx }: { ctx: ClientPageCtx }) {
       ) : rows.length === 0 ? (
         <p className="ml-empty">Καμία κίνηση ακόμα.</p>
       ) : (
-        <ul className="b2-recent">
+        <Lines label="Πρόσφατη δραστηριότητα">
           {rows.slice(0, RECENT).map((row) => (
-            <li key={row.id}>
-              <time>{row.when}</time>
-              <span>
-                {row.kind} · {row.text}
-              </span>
-            </li>
+            <Line
+              key={row.id}
+              mark={initialsOf(row.kind)}
+              tag={`${row.when} · ${row.kind}`}
+              title={row.text}
+              sub={row.by || undefined}
+            />
           ))}
-        </ul>
+        </Lines>
       )}
       <BoxLinks>
         <Link href={hrefOf("B2", { id: ctx.client.id, tab: "activity" })}>
