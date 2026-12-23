@@ -185,7 +185,7 @@ export function Overview({ ctx }: { ctx: ClientPageCtx }) {
       <Suspense fallback={null}>
         <Numbers ctx={ctx} />
       </Suspense>
-      <div className="b2-split">
+      <div className="b2-split b2-overview-split">
         <Contact ctx={ctx} />
         {ctx.allowed.includes("activities") && <Recent ctx={ctx} />}
       </div>

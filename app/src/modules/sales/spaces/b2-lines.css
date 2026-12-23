@@ -66,6 +66,8 @@
 /* Δύο στήλες σε φαρδιά οθόνη (Επικοινωνία, Στοιχεία) */
 & .b2-split { display: grid; gap: var(--space-4) 1.5rem; align-items: start; min-width: 0; }
 @media (min-width: 64rem) { & .b2-split:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+/* Επισκόπηση: τα στοιχεία στενά, η δραστηριότητα φαρδιά (έχει μεγάλα κείμενα). */
+@media (min-width: 64rem) { & .b2-overview-split:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 }
 
 
