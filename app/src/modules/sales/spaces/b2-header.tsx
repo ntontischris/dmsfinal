@@ -160,7 +160,7 @@ export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
       : `Υπεύθυνος: ${ctx.client.managerName ?? NO_MANAGER_LABEL}`,
   ].filter((part): part is string => Boolean(part));
   return (
-    <header className="ml-hero b2-hero">
+    <header className="ml-hero b2-hero" data-own-head>
       <span className="b2-hero-clip" aria-hidden="true">
         <span className="ml-hero-mono">{initialsOf(ctx.client.name)}</span>
       </span>
