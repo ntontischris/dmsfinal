@@ -80,18 +80,20 @@ describe("heroFacts", () => {
       ledger: { balance: 700, overdue: 700, toInvoice: 250 },
     });
     expect(fact?.hint).toMatch(/^όλα ληξιπρόθεσμα · 250.*προς τιμολόγηση$/);
-    expect(
-      factOf("Χρωστά", { ledger: { balance: 0, overdue: 0, toInvoice: 0 } })
-        ?.hint,
-    ).toBe("δεν χρωστά");
+    const nothing = factOf("Χρωστά", {
+      ledger: { balance: 0, overdue: 0, toInvoice: 0 },
+    });
+    expect(nothing?.hint).toBe("");
+    expect(nothing?.tone).toBe("empty");
   });
 
-  it("Χρωστά: υπόλοιπο υπέρ του Πελάτη δεν φαίνεται ως χρέος", () => {
+  it("Χρωστά: υπόλοιπο υπέρ του Πελάτη φαίνεται ως Πίστωση, όχι ως χρέος", () => {
     const fact = factOf("Χρωστά", {
       ledger: { balance: -200, overdue: 0, toInvoice: null },
     });
-    expect(fact?.value).toMatch(/^0/);
-    expect(fact?.hint).toMatch(/^υπέρ του Πελάτη 200/);
+    expect(fact?.value).toMatch(/^Πίστωση 200/);
+    expect(fact?.hint).toBe("");
+    expect(fact?.tone).toBe("plain");
   });
 
   it("Συμφωνία: κίτρινο όταν λήγει μέσα σε 30 μέρες", () => {
@@ -115,6 +117,8 @@ describe("heroFacts", () => {
       },
     });
     expect(fact?.value).toBe("Κλήση, 10/11/2026");
+    expect(fact?.hint).toBe("Ανανέωση");
+    expect(fact?.href).toBe("/app/pipeline/o-1");
     expect(fact?.tone).toBe("late");
   });
 });

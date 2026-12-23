@@ -7,6 +7,7 @@ import {
   activeAgreementText,
   allowedTabs,
   nextFilmingText,
+  withoutClientName,
   opportunityRows,
   relationshipSteps,
   type B2TabRights,
@@ -122,6 +123,21 @@ describe("relationshipSteps", () => {
     expect(
       relationshipSteps([], [agreement()], true).map((step) => step.state),
     ).toEqual(["done", "done", "done", "current"]);
+  });
+});
+
+describe("withoutClientName", () => {
+  it("should drop the client name and its separator from a title", () => {
+    expect(
+      withoutClientName(
+        "Social media · Αρτοποιείο Μελίσσι — Ιανουάριος 2027",
+        "Αρτοποιείο Μελίσσι",
+      ),
+    ).toBe("Social media — Ιανουάριος 2027");
+    expect(withoutClientName("Κ+Σ (x2) · Μάιος", "Κ+Σ (x2)")).toBe("Μάιος");
+    expect(withoutClientName("Αρτοποιείο Μελίσσι", "Αρτοποιείο Μελίσσι")).toBe(
+      "Αρτοποιείο Μελίσσι",
+    );
   });
 });
 

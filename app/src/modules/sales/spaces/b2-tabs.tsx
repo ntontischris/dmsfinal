@@ -68,7 +68,10 @@ function OpportunitiesTab({ ctx }: TabProps) {
 function AgreementsTab({ ctx }: TabProps) {
   return (
     <Sub id="b2-agreements">
-      <AgreementLines agreements={ctx.data.agreements ?? []} />
+      <AgreementLines
+        agreements={ctx.data.agreements ?? []}
+        clientName={ctx.client.name}
+      />
       <BoxLinks>
         <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
       </BoxLinks>
@@ -80,7 +83,10 @@ function ProductionsTab({ ctx }: TabProps) {
   return (
     <Sub id="b2-productions">
       <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
-        <ProductionsSection clientId={ctx.client.id} />
+        <ProductionsSection
+          clientId={ctx.client.id}
+          clientName={ctx.client.name}
+        />
       </Suspense>
     </Sub>
   );

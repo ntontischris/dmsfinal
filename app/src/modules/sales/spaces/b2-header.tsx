@@ -14,25 +14,9 @@ import { ClientNewOpportunity } from "./b2-new-opportunity";
 import { NoteToggle } from "./b2-note";
 import { ClientTransfer } from "./b2-transfer";
 
-// Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): στάδιο, όνομα, Πόλη, Υπεύθυνος και σχέση σε μία
-// γραμμή, και τέσσερα κουτάκια (Επόμενο βήμα, Συμφωνία, Χρωστά, Επόμενο γύρισμα)· δεξιά «Άνοιγμα Ευκαιρίας», «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
+// Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): όνομα, Πόλη, Υπεύθυνος και σχέση (το στάδιο) σε μία
+// γραμμή, και τέσσερα κουτάκια (Επόμενο βήμα, Συμφωνία, Χρωστά, Επόμενο γύρισμα)· δεξιά «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
 // Συγχώνευση διπλών, Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
-
-function StagePill({ ctx }: { ctx: ClientPageCtx }) {
-  if (ctx.isReadOnly) return <Badge>Μόνο ανάγνωση</Badge>;
-  return (
-    <span className="b2-stage">
-      <Badge tone="strong">{ctx.d.stage}</Badge>
-      <details className="b2-why">
-        <summary aria-label="Τι σημαίνει το στάδιο">?</summary>
-        <p>
-          Το στάδιο αλλάζει μόνο του, από τις Ευκαιρίες και τις Συμφωνίες του
-          Πελάτη.
-        </p>
-      </details>
-    </span>
-  );
-}
 
 function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
   const assignable =
@@ -84,14 +68,6 @@ function HeroActions({ ctx }: { ctx: ClientPageCtx }) {
   const canLog = ctx.canEdit && ctx.data.activities !== null;
   return (
     <div className="ml-quick b2-hero-quick">
-      {ctx.d.next && (
-        <Link
-          data-primary="true"
-          href={hrefOf("B4", { id: ctx.d.next.opportunityId })}
-        >
-          Άνοιγμα Ευκαιρίας
-        </Link>
-      )}
       {ctx.canEdit && ctx.card !== null && (
         <ClientNewOpportunity
           clientId={ctx.client.id}
@@ -134,12 +110,12 @@ function FactBody({ fact }: { fact: HeroFact }) {
     <>
       <span className="b2-fact-label">{fact.label}</span>
       <strong className="b2-fact-value">{fact.value}</strong>
-      <small className="b2-fact-hint">{fact.hint}</small>
+      {fact.hint && <small className="b2-fact-hint">{fact.hint}</small>}
     </>
   );
 }
 
-// Τα τέσσερα κουτάκια· το καθένα ανοίγει την καρτέλα του, αν τη βλέπει ο Χρήστης.
+// Τα τέσσερα κουτάκια· το καθένα ανοίγει την καρτέλα του (το Επόμενο βήμα την Ευκαιρία του), αν τη βλέπει ο Χρήστης.
 function HeroFacts({ ctx }: { ctx: ClientPageCtx }) {
   const facts = heroFacts({
     next: ctx.d.next,
@@ -149,6 +125,7 @@ function HeroFacts({ ctx }: { ctx: ClientPageCtx }) {
       ? ctx.d.filming
       : undefined,
     today: ctx.today,
+    clientName: ctx.client.name,
   });
   return (
     <ul className="b2-facts" aria-label="Με μια ματιά">
@@ -158,7 +135,9 @@ function HeroFacts({ ctx }: { ctx: ClientPageCtx }) {
             <a
               className="b2-fact"
               data-tone={fact.tone}
-              href={hrefOf("B2", { id: ctx.client.id, tab: fact.tab })}
+              href={
+                fact.href ?? hrefOf("B2", { id: ctx.client.id, tab: fact.tab })
+              }
             >
               <FactBody fact={fact} />
             </a>
@@ -186,7 +165,7 @@ export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
         <span className="ml-hero-mono">{initialsOf(ctx.client.name)}</span>
       </span>
       <div className="b2-hero-text">
-        <StagePill ctx={ctx} />
+        {ctx.isReadOnly && <Badge>Μόνο ανάγνωση</Badge>}
         <h1>{ctx.client.name}</h1>
         <div className="b2-hero-sub">
           {place.length > 0 && <span>{place.join(" · ")}</span>}

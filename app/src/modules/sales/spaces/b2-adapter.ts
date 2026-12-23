@@ -98,17 +98,30 @@ export const nextFilmingText = (nextFilming: string | null): string | null => {
   return `${fmtDate(ATHENS_DATE.format(at))} ${ATHENS_TIME.format(at)}`;
 };
 
+// Μέσα στη Σελίδα Πελάτη το όνομά του περισσεύει: «Social media · Αρτοποιείο — Μάιος» → «Social media — Μάιος».
+export const withoutClientName = (title: string, clientName: string): string => {
+  const name = clientName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (name === "") return title;
+  const sep = "\\s*[·|,:–—-]\\s*";
+  const shorter = title
+    .replace(new RegExp(`${sep}${name}|${name}${sep}|${name}`, "u"), "")
+    .trim();
+  return shorter === "" ? title : shorter;
+};
+
 // Η ενεργή Συμφωνία στο κουτάκι της κεφαλίδας, με ποσό όταν η βάση το έδωσε.
 export const activeAgreementText = (
   agreements: readonly AgreementRow[],
+  clientName = "",
 ): string | null => {
   const active = agreements.find((a) => a.state === "active");
   if (!active) return null;
+  const title = withoutClientName(active.title, clientName);
   const price =
     active.total === null
       ? ""
       : ` · ${fmtMoney(active.total)}${active.kind === "monthly" ? " / μήνα" : ""}`;
-  return `${active.title}${price}`;
+  return `${title}${price}`;
 };
 
 export const agreementTone = (

@@ -1,6 +1,10 @@
 /* Σελίδα Πελάτη στο ύφος των «Χρημάτων» (money-lines.css): ό,τι χρειάζεται επιπλέον η κεφαλίδα και οι γραμμές της B2.
    Μόνο tokens· periwinkle για το Επόμενο βήμα, REC μόνο ως τελεία. */
 [data-look='spaces'] {
+/* «Πελάτες / όνομα» στη θέση της γενικής κεφαλίδας */
+& .b2-crumb { margin: var(--space-4) 0 0; }
+& .b2-crumb a { text-decoration: none; }
+
 /* Η κεφαλίδα δεν κόβει το «⋯» και το «?»· το μεγάλο μονόγραμμα κόβεται μέσα στο δικό του πλαίσιο. */
 & .b2-hero { overflow: visible; align-items: center; }
 & .b2-hero-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -25,6 +29,7 @@
 & .b2-fact[data-tone='late'] .b2-fact-label::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: .4rem; border-radius: 50%; background: var(--brand-rec); vertical-align: middle; }
 & .b2-fact-value { font-size: 1.05rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 & .b2-fact-hint { font-size: .8rem; color: var(--color-text-muted); }
+& .b2-fact[data-tone='empty'] .b2-fact-value { font-weight: 600; color: var(--color-text-muted); }
 & .b2-fact[data-tone='soon'] .b2-fact-hint { color: color-mix(in oklab, var(--brand-yellow) var(--panel-ink-mix), var(--color-text)); }
 @media (prefers-reduced-motion: reduce) { & .b2-fact { transition: none; } & a.b2-fact:hover { transform: none; } }
 & .b2-hero > .ml-quick { flex-wrap: wrap; justify-content: flex-end; }

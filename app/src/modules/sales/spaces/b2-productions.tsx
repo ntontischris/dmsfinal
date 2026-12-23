@@ -9,6 +9,7 @@ import {
 import { hrefOf } from "@/spaces/data/screens";
 import { ErrorNotice } from "@/spaces/screens/shared";
 
+import { withoutClientName } from "./b2-adapter";
 import { BoxLinks, Fold } from "./b2-box";
 import { ProductionLines, type B2ProductionRow } from "./b2-sections";
 
@@ -17,7 +18,10 @@ import { ProductionLines, type B2ProductionRow } from "./b2-sections";
 // Η ανάγνωση των Παραγωγών δεν φιλτράρει ανά Πελάτη· κρατάμε του Πελάτη εδώ (λίγες Παραγωγές συνολικά). Μία φορά ανά
 // σελίδα (cache): τις δείχνουν και η Επισκόπηση και οι Παραγωγές. Πρώτα οι εφάπαξ, μετά η νεότερη Περίοδος.
 const loadRows = cache(
-  async (clientId: string): Promise<B2ProductionRow[] | null> => {
+  async (
+    clientId: string,
+    clientName: string,
+  ): Promise<B2ProductionRow[] | null> => {
     const productions = await listProductions({
       state: null,
       internalOnly: false,
@@ -32,7 +36,7 @@ const loadRows = cache(
       })
       .map((production) => ({
         id: production.id,
-        title: production.title,
+        title: withoutClientName(production.title, clientName),
         sub: [
           production.period
             ? `Περίοδος ${periodLabel(production.period.starts)}`
@@ -49,8 +53,13 @@ const loadRows = cache(
 
 const Failed = () => <ErrorNotice what="οι Παραγωγές του Πελάτη" />;
 
-export async function ProductionsSection({ clientId }: { clientId: string }) {
-  const rows = await loadRows(clientId);
+interface ClientRef {
+  clientId: string;
+  clientName: string;
+}
+
+export async function ProductionsSection({ clientId, clientName }: ClientRef) {
+  const rows = await loadRows(clientId, clientName);
   if (rows === null) return <Failed />;
   const open = rows.filter((row) => row.isOpen);
   const closed = rows.filter((row) => !row.isOpen);
@@ -77,8 +86,11 @@ export async function ProductionsSection({ clientId }: { clientId: string }) {
 const OVERVIEW_MAX = 3;
 
 // Επισκόπηση: μόνο οι ανοιχτές, οι πρώτες τρεις.
-export async function RunningProductions({ clientId }: { clientId: string }) {
-  const rows = await loadRows(clientId);
+export async function RunningProductions({
+  clientId,
+  clientName,
+}: ClientRef) {
+  const rows = await loadRows(clientId, clientName);
   if (rows === null) return <Failed />;
   const open = rows.filter((row) => row.isOpen);
   if (open.length === 0) return <p className="muted">Καμία ανοιχτή.</p>;

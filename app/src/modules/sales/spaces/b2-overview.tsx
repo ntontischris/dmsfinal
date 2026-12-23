@@ -81,7 +81,10 @@ function RunningNow({ ctx }: { ctx: ClientPageCtx }) {
       {ctx.tabs.includes("productions") && (
         <Sub title="Ανοιχτές Παραγωγές">
           <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
-            <RunningProductions clientId={ctx.client.id} />
+            <RunningProductions
+              clientId={ctx.client.id}
+              clientName={ctx.client.name}
+            />
           </Suspense>
         </Sub>
       )}

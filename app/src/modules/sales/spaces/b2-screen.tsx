@@ -147,6 +147,9 @@ async function ClientView(props: ClientViewProps) {
   return (
     <Frame>
       <ClientTabs ctx={ctx} current={current}>
+        <p className="eyebrow b2-crumb" data-page-crumb>
+          <Link href={hrefOf("B1")}>Πελάτες</Link> / {client.name}
+        </p>
         <ClientHero ctx={ctx} />
         <ClientNotices ctx={ctx} />
       </ClientTabs>

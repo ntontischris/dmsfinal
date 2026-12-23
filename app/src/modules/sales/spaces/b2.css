@@ -1,19 +1,8 @@
-/* Σελίδα Πελάτη (κεφαλίδα + επτά καρτέλες): τα μικρά κομμάτια (στάδιο, «?», μενού «⋯», Κύριο πρόσωπο, σημείωση).
+/* Σελίδα Πελάτη (κεφαλίδα + επτά καρτέλες): τα μικρά κομμάτια (σχέση, μενού «⋯», Κύριο πρόσωπο, σημείωση).
    Periwinkle παντού, REC μόνο ως τελεία. Κεφαλίδα και γραμμές: b2-lines.css. */
 [data-look='spaces'] {
 & .b2 { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 & .b2 > * { min-width: 0; }
-& .b2-stage { display: inline-flex; gap: var(--space-1); align-items: center; position: relative; }
-& .b2-why > summary {
-  list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem;
-  border-radius: 50%; border: 1px solid var(--color-border-strong); font-size: var(--text-xs); color: var(--color-text-muted);
-}
-& .b2-why > summary::-webkit-details-marker { display: none; }
-& .b2-why[open] > p {
-  position: absolute; z-index: 5; top: 1.8rem; left: 0; width: 16rem; margin: 0; padding: var(--space-3);
-  border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface-raised);
-  font-size: var(--text-sm);
-}
 & .b2-steps { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 & .b2-steps > li {
   padding: var(--space-1) var(--space-3); border-radius: 999px; border: 1px solid var(--color-border-strong);
