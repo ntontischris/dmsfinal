@@ -107,6 +107,35 @@
 @media (max-width: 40rem) { & .kit-fb-card[open] { flex-basis: 100%; } & .kit-fb-card[open] > summary { width: 100%; box-sizing: border-box; } & .kit-fb-pop { position: static; width: 100%; margin-top: var(--space-1); box-shadow: none; translate: none !important; } }
 @media (pointer: coarse) { & .kit-fb-opt { min-height: 44px; } & .kit-fb-card > summary { min-height: 44px; box-sizing: border-box; } }
 
+/* Φίλτρα σε συρτάρι από δεξιά: ένα κουμπί «Φίλτρα», μέσα ακορντεόν (μία ομάδα ανοιχτή τη φορά), κάτω τα ενεργά ως χάπια */
+& .kit-fd { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+& .kit-fd-row { display: flex; gap: var(--space-2); align-items: center; min-width: 0; }
+& .kit-fd-open { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); min-height: 40px; border: 1px solid var(--color-border-strong); border-radius: 999px; background: transparent; color: var(--color-text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+& .kit-fd-open:is([data-active='true'], [aria-expanded='true']) { background: var(--brand-periwinkle); color: var(--brand-deep); border-color: transparent; }
+& .kit-fd-count { padding: 0 var(--space-2); border-radius: 999px; background: var(--brand-deep); color: var(--brand-periwinkle); font-size: var(--text-xs); }
+& .kit-fd-active { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+& .kit-fd-chip { display: inline-flex; gap: var(--space-2); align-items: center; padding: 3px var(--space-3); border-radius: 999px; background: color-mix(in oklab, var(--brand-periwinkle) 16%, transparent); color: var(--color-text); font-size: var(--text-sm); text-decoration: none; }
+& .kit-fd-chip:hover { background: color-mix(in oklab, var(--brand-periwinkle) 26%, transparent); }
+& .kit-fd-chip > span { color: var(--color-text-muted); }
+& .kit-fd-shade { position: fixed; inset: 0; z-index: 90; background: color-mix(in oklab, var(--brand-deep) 60%, transparent); }
+& .kit-fd-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; box-sizing: border-box; width: min(400px, 100vw); display: flex; flex-direction: column; padding: 1.5rem 1.5rem var(--space-4); background: var(--color-surface-raised); border-left: 1px solid var(--color-border-strong); box-shadow: -24px 0 60px -20px var(--shadow-color); translate: 100% 0; visibility: hidden; transition: translate 200ms ease, visibility 0s 200ms; }
+& .kit-fd-panel[data-open='true'] { translate: 0 0; visibility: visible; transition: translate 200ms ease; }
+& .kit-fd-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-2); }
+& .kit-fd-head h2 { margin: 0; font-size: var(--text-xl); font-weight: 800; }
+& .kit-fd-close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); font-size: 1.5rem; cursor: pointer; }
+& .kit-fd-close:hover { background: var(--color-border); color: var(--color-text); }
+& .kit-fd-body { flex: 1; overflow-y: auto; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); }
+& .kit-fd-section { border-bottom: 1px solid var(--color-border); }
+& .kit-fd-section > summary { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; cursor: pointer; list-style: none; font-weight: 600; }
+& .kit-fd-section > summary::-webkit-details-marker { display: none; }
+& .kit-fd-label { flex: 1; min-width: 0; }
+& .kit-fd-section[open] .kit-fb-chev::before { content: '▴'; }
+& .kit-fd-options { display: grid; gap: var(--space-2); padding: 0 0 var(--space-3); }
+& .kit-fd-options .kit-fb-list { max-height: 260px; }
+& .kit-fd-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+& .kit-fd-show { margin-left: auto; padding: var(--space-2) 1.5rem; min-height: 44px; border: 0; border-radius: 999px; background: var(--brand-periwinkle); color: var(--brand-deep); font: inherit; font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { & .kit-fd-panel, & .kit-fd-panel[data-open='true'] { transition: none; } }
+
 /* Player βίντεο (YouTube, Vimeo, Drive): κοινός για Παραδοτέα και Γνώση. Φορτώνει μόλις πατήσεις «Παίξε». */
 & .kit-video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-bg); color: var(--color-text); }
 & .kit-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

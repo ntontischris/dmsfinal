@@ -3,7 +3,7 @@ import {
   columnFilterGroups,
   filterByColumns,
 } from "@/spaces/kit/column-filters";
-import { FilterBar } from "@/spaces/kit/filter-bar";
+import { FilterDrawer } from "@/spaces/kit/filter-drawer";
 import { Pager } from "@/spaces/kit/pager";
 import { pageOf } from "@/spaces/kit/pager-model";
 import { ErrorNotice, StateNotice } from "@/spaces/screens/shared";
@@ -101,11 +101,8 @@ function ClientsList({
     selection,
     hrefWith: (next) => b1Href(query, { ...filters, columns: next }),
   });
-  const current = pageOf(
-    filterByColumns(narrowed, columns, selection),
-    page,
-    PAGE_SIZE,
-  );
+  const matching = filterByColumns(narrowed, columns, selection);
+  const current = pageOf(matching, page, PAGE_SIZE);
   return (
     <>
       <StatusTabs
@@ -113,15 +110,13 @@ function ClientsList({
         query={query}
         filters={filters}
       />
-      <div className="b1-filters">
-        <FilterBar
-          name="b1-filters"
-          filters={[...legacy.filters, ...columnGroups]}
-          clearHref={legacy.clearHref}
-        >
-          <ClientsSearch query={query} filters={filters} />
-        </FilterBar>
-      </div>
+      <FilterDrawer
+        filters={[...legacy.filters, ...columnGroups]}
+        clearHref={legacy.clearHref}
+        showLabel={`Δείξε ${matching.length} ${matching.length === 1 ? "Πελάτη" : "Πελάτες"}`}
+      >
+        <ClientsSearch query={query} filters={filters} />
+      </FilterDrawer>
       <ClientsTable rows={current.items} filters={filters} {...shown} />
       <Pager page={current} hrefOf={(n) => b1Href(query, filters, n)} />
     </>
