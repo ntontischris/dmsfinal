@@ -72,7 +72,6 @@ describe("b1RowsOf", () => {
       lastContact: "2026-10-30T10:00:00Z",
       ownership: null,
       isTaken: false,
-      mergeHref: "/app/clients/duplicates",
     });
     expect(row.balance).toMatch(/^124/);
     expect(row.month?.meters).toEqual([
@@ -148,19 +147,6 @@ describe("b1RowsOf", () => {
     expect(rows.map((row) => row.isTaken)).toEqual([false, false, true]);
   });
 
-  it("το «Πιθανό διπλό» φαίνεται μόνο σε όποιον συγχωνεύει", () => {
-    const duplicate = client({ isPossibleDuplicate: true });
-    expect(
-      b1RowsOf([duplicate], [], { caps: caps(), today: TODAY })[0]
-        .isPossibleDuplicate,
-    ).toBe(true);
-    expect(
-      b1RowsOf([duplicate], [], {
-        caps: caps({ canMerge: false }),
-        today: TODAY,
-      })[0].isPossibleDuplicate,
-    ).toBe(false);
-  });
 });
 
 describe("b1ColumnsOf", () => {
@@ -192,6 +178,14 @@ describe("Συμφωνία και Επόμενο βήμα στη γραμμή", 
     expect(
       rowWith({ agreementEnds: "2026-12-01" }).agreement?.isEndingSoon,
     ).toBe(true);
+  });
+
+  it("χωρίς Πακέτο: πόσες Συμφωνίες, στον σωστό αριθμό", () => {
+    const text = (activeAgreements: number) =>
+      rowWith({ packageName: null, activeAgreements, agreementEnds: null })
+        .agreement?.text;
+    expect(text(1)).toBe("1 ενεργή Συμφωνία");
+    expect(text(2)).toBe("2 ενεργές Συμφωνίες");
   });
 
   it("ανενεργός: πότε έληξε· υποψήφιος: παύλα", () => {

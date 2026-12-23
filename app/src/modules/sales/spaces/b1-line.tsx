@@ -33,11 +33,6 @@ function NameCell({ row, columns }: { row: B1Row; columns: B1Columns }) {
           <Badge>{row.ownership.badge}</Badge> {row.ownership.note}
         </small>
       )}
-      {row.isPossibleDuplicate && (
-        <Link className="b1-duplicate" href={row.mergeHref}>
-          Πιθανό διπλό: συγχώνευση ή όχι
-        </Link>
-      )}
     </td>
   );
 }

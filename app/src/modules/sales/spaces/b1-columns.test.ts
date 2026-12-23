@@ -26,8 +26,6 @@ const row = (id: string, fields: Partial<B1Row>): B1Row => ({
   activeAgreements: null,
   balance: null,
   hasBalance: null,
-  isPossibleDuplicate: false,
-  mergeHref: "",
   lastContact: null,
   month: null,
   ownership: null,

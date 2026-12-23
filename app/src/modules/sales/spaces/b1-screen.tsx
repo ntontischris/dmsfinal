@@ -3,6 +3,7 @@ import {
   columnFilterGroups,
   filterByColumns,
 } from "@/spaces/kit/column-filters";
+import { FilterBar } from "@/spaces/kit/filter-bar";
 import { Pager } from "@/spaces/kit/pager";
 import { pageOf } from "@/spaces/kit/pager-model";
 import { ErrorNotice, StateNotice } from "@/spaces/screens/shared";
@@ -13,7 +14,6 @@ import type { ClientRow, SalesCaps } from "../types";
 import { b1ColumnsOf, b1RowsOf, type B1Row } from "./b1-adapter";
 import { ClientsSearch, ClientsTable } from "./b1-clients-table";
 import { b1ColumnFilters } from "./b1-columns";
-import { B1FiltersBox } from "./b1-filters-box";
 import {
   applyB1Filters,
   b1FilterGroups,
@@ -113,13 +113,15 @@ function ClientsList({
         query={query}
         filters={filters}
       />
-      <div className="kit-fb b1-search">
-        <ClientsSearch query={query} filters={filters} />
+      <div className="b1-filters">
+        <FilterBar
+          name="b1-filters"
+          filters={[...legacy.filters, ...columnGroups]}
+          clearHref={legacy.clearHref}
+        >
+          <ClientsSearch query={query} filters={filters} />
+        </FilterBar>
       </div>
-      <B1FiltersBox
-        filters={[...legacy.filters, ...columnGroups]}
-        clearHref={legacy.clearHref}
-      />
       <ClientsTable rows={current.items} filters={filters} {...shown} />
       <Pager page={current} hrefOf={(n) => b1Href(query, filters, n)} />
     </>
@@ -161,10 +163,6 @@ export async function SpacesClients({
   });
   return (
     <div data-spaces>
-      <p className="b1-what">
-        Βρες έναν Πελάτη και άνοιξέ τον· ό,τι θέλει προσοχή (εκπρόθεσμο βήμα,
-        μήνας χωρίς γύρισμα) έχει κόκκινη κουκκίδα.
-      </p>
       {isDeleted && (
         <p className="note" role="status">
           Ο Πελάτης διαγράφηκε.

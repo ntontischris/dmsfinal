@@ -15,7 +15,7 @@ import { ClientTransfer } from "./b2-transfer";
 
 // Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): στάδιο, όνομα, πρόταση-σύνοψη, μεγάλο το Επόμενο
 // βήμα και αχνά τα νούμερα· δεξιά «Άνοιγμα Ευκαιρίας», «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
-// Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
+// Συγχώνευση διπλών, Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
 
 function StagePill({ ctx }: { ctx: ClientPageCtx }) {
   if (ctx.isReadOnly) return <Badge>Μόνο ανάγνωση</Badge>;
@@ -40,7 +40,13 @@ function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
       : null;
   // Χωρίς καμία ενέργεια το «⋯» δεν φαίνεται (π.χ. Χρήστης μόνο ανάγνωσης).
   const hasHistory = can(ctx.viewer, "audit.view");
-  if (assignable === null && !hasHistory && ctx.data.deleteState === null)
+  const canMerge = ctx.caps.canMerge;
+  if (
+    assignable === null &&
+    !hasHistory &&
+    !canMerge &&
+    ctx.data.deleteState === null
+  )
     return null;
   return (
     <details className="b2-menu">
@@ -53,6 +59,7 @@ function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
             assignable={assignable}
           />
         )}
+        {canMerge && <Link href={hrefOf("B6")}>Συγχώνευση διπλών Πελατών</Link>}
         <SpacesHistoryLink
           viewer={ctx.viewer}
           entity="clients"

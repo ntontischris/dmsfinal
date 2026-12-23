@@ -32,9 +32,6 @@ export interface B1Row {
   balance: string | null;
   // Χρωστά κάτι (Υπόλοιπο > 0)· null όταν ο Χρήστης δεν βλέπει Οικονομικά.
   hasBalance: boolean | null;
-  isPossibleDuplicate: boolean;
-  // Η οθόνη Συγχώνευσης, για το «Πιθανό διπλό».
-  mergeHref: string;
   // Η πιο πρόσφατη Δραστηριότητα των Ευκαιριών του Πελάτη (ISO).
   lastContact: string | null;
   // Μηνιαίος Πελάτης: τι δόθηκε και τι έγινε αυτόν τον μήνα.
@@ -102,7 +99,9 @@ export const agreementOf = (
   const name =
     overview.packageName ??
     (overview.activeAgreements > 0
-      ? `${overview.activeAgreements} ενεργές Συμφωνίες`
+      ? overview.activeAgreements === 1
+        ? "1 ενεργή Συμφωνία"
+        : `${overview.activeAgreements} ενεργές Συμφωνίες`
       : null);
   if (overview.status === "active" && name !== null)
     return {
@@ -147,8 +146,6 @@ export const b1RowOf = (
       overview?.balanceCents === null || overview?.balanceCents === undefined
         ? null
         : overview.balanceCents > 0,
-    isPossibleDuplicate: row.isPossibleDuplicate && caps.canMerge,
-    mergeHref: hrefOf("B6"),
     lastContact: overview?.lastContact ?? null,
     contactName: row.contactName,
     contactPhone: row.contactPhone,
