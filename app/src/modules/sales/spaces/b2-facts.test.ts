@@ -75,6 +75,17 @@ describe("heroFacts", () => {
     ).toBe("plain");
   });
 
+  it("Χρωστά: δεν γράφει δύο φορές το ίδιο ποσό και λέει τι περιμένει τιμολόγηση", () => {
+    const fact = factOf("Χρωστά", {
+      ledger: { balance: 700, overdue: 700, toInvoice: 250 },
+    });
+    expect(fact?.hint).toMatch(/^όλα ληξιπρόθεσμα · 250.*προς τιμολόγηση$/);
+    expect(
+      factOf("Χρωστά", { ledger: { balance: 0, overdue: 0, toInvoice: 0 } })
+        ?.hint,
+    ).toBe("δεν χρωστά");
+  });
+
   it("Χρωστά: υπόλοιπο υπέρ του Πελάτη δεν φαίνεται ως χρέος", () => {
     const fact = factOf("Χρωστά", {
       ledger: { balance: -200, overdue: 0, toInvoice: null },

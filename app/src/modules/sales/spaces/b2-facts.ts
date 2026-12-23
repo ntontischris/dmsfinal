@@ -67,27 +67,25 @@ function agreementFact(
   };
 }
 
+const debtNote = ({ balance, overdue }: B2Ledger): string => {
+  if (balance < 0) return `υπέρ του Πελάτη ${fmtMoney(-balance)}`;
+  if (overdue > 0)
+    return overdue === balance
+      ? "όλα ληξιπρόθεσμα"
+      : `${fmtMoney(overdue)} ληξιπρόθεσμα`;
+  return balance === 0 ? "δεν χρωστά" : "τίποτα ληξιπρόθεσμο";
+};
+
 function moneyFact(ledger: B2Ledger): HeroFact {
   const base = { label: "Χρωστά", tab: "money" as const };
-  if (ledger.balance < 0)
-    return {
-      ...base,
-      value: fmtMoney(0),
-      hint: `υπέρ του Πελάτη ${fmtMoney(-ledger.balance)}`,
-      tone: "plain",
-    };
-  if (ledger.overdue > 0)
-    return {
-      ...base,
-      value: fmtMoney(ledger.balance),
-      hint: `${fmtMoney(ledger.overdue)} ληξιπρόθεσμα`,
-      tone: "late",
-    };
+  const toInvoice = ledger.toInvoice
+    ? ` · ${fmtMoney(ledger.toInvoice)} προς τιμολόγηση`
+    : "";
   return {
     ...base,
-    value: fmtMoney(ledger.balance),
-    hint: ledger.balance === 0 ? "δεν χρωστά" : "τίποτα ληξιπρόθεσμο",
-    tone: "plain",
+    value: fmtMoney(Math.max(ledger.balance, 0)),
+    hint: `${debtNote(ledger)}${toInvoice}`,
+    tone: ledger.overdue > 0 ? "late" : "plain",
   };
 }
 

@@ -5,10 +5,35 @@ import { hrefOf } from "@/spaces/data/screens";
 import { Badge } from "@/spaces/screens/shared";
 
 import { agreementTone, priceText, type B2OpportunityRow } from "./b2-adapter";
-import { BoxLinks, Line, Lines, initialsOf } from "./b2-box";
+import { BoxLinks, Fold, Line, Lines, initialsOf } from "./b2-box";
 
 // Τα περιεχόμενα των κουτιών της Σελίδας Πελάτη ως γραμμές «Χρημάτων» (ml-line): πλακίδιο, κατάσταση ως ετικέτα,
 // όνομα με σύνδεσμο, αχνές λεπτομέρειες, ποσό και γρήγορα κουμπιά. Τα δεδομένα είναι τα ίδια με πριν.
+
+function AgreementLine({ agreement }: { agreement: AgreementRow }) {
+  const view = toAgreementRowView(agreement);
+  return (
+    <Line
+      mark={initialsOf(agreement.title)}
+      tag={
+        <Badge tone={agreementTone(agreement.state)}>{view.statusLabel}</Badge>
+      }
+      title={agreement.title}
+      href={hrefOf("D2", { id: agreement.id })}
+      sub={[view.kindLabel, view.timeText, view.discountNote]
+        .filter(Boolean)
+        .join(" · ")}
+      amount={
+        priceText(agreement) ?? (
+          <small>Ποσά: μόνο στις δικές σου Συμφωνίες.</small>
+        )
+      }
+    />
+  );
+}
+
+const isEnded = ({ state }: AgreementRow): boolean =>
+  state === "expired" || state === "dissolved";
 
 export function AgreementLines({
   agreements,
@@ -21,43 +46,37 @@ export function AgreementLines({
         Καμία Συμφωνία ακόμα. Η πρώτη υπογεγραμμένη πρόταση θα εμφανιστεί εδώ.
       </p>
     );
+  const current = agreements.filter((a) => !isEnded(a));
+  const ended = agreements.filter(isEnded);
   return (
-    <Lines label="Συμφωνίες">
-      {agreements.map((agreement) => {
-        const view = toAgreementRowView(agreement);
-        const price = priceText(agreement);
-        return (
-          <Line
-            key={agreement.id}
-            mark={initialsOf(agreement.title)}
-            tag={
-              <Badge tone={agreementTone(agreement.state)}>
-                {view.statusLabel}
-              </Badge>
-            }
-            title={agreement.title}
-            href={hrefOf("D2", { id: agreement.id })}
-            sub={[view.kindLabel, view.timeText, view.discountNote]
-              .filter(Boolean)
-              .join(" · ")}
-            amount={
-              price ?? <small>Ποσά: μόνο στις δικές σου Συμφωνίες.</small>
-            }
-          />
-        );
-      })}
-    </Lines>
+    <>
+      {current.length > 0 && (
+        <Lines label="Συμφωνίες">
+          {current.map((a) => (
+            <AgreementLine key={a.id} agreement={a} />
+          ))}
+        </Lines>
+      )}
+      <Fold
+        label="Παλιές Συμφωνίες"
+        count={ended.length}
+        isOpen={current.length === 0}
+      >
+        <Lines label="Παλιές Συμφωνίες">
+          {ended.map((a) => (
+            <AgreementLine key={a.id} agreement={a} />
+          ))}
+        </Lines>
+      </Fold>
+    </>
   );
 }
 
 export function OpportunityLines({
   rows,
-  empty,
 }: {
   rows: readonly B2OpportunityRow[];
-  empty: string;
 }) {
-  if (rows.length === 0) return <p className="muted">{empty}</p>;
   return (
     <Lines label="Ευκαιρίες">
       {rows.map((row) => (
@@ -96,52 +115,32 @@ export interface B2ProductionRow {
 // Οι Παραγωγές του Πελάτη. Γυρίσματα και βίντεο ανά Παραγωγή λείπουν: δεν υπάρχει ακόμα συγκεντρωτική ανάγνωση.
 export function ProductionLines({
   rows,
-  clientId,
 }: {
   rows: readonly B2ProductionRow[];
-  clientId: string;
 }) {
   return (
-    <>
-      {rows.length === 0 ? (
-        <p className="muted">Καμία Παραγωγή ακόμα.</p>
-      ) : (
-        <Lines label="Παραγωγές">
-          {rows.map((row) => (
-            <Line
-              key={row.id}
-              mark={initialsOf(row.title)}
-              isFaded={!row.isOpen}
-              tag={
-                <Badge tone={row.isOpen ? "strong" : undefined}>
-                  {row.state}
-                </Badge>
-              }
-              title={row.title}
-              href={hrefOf("G2", { id: row.id })}
-              sub={row.sub}
-            />
-          ))}
-        </Lines>
-      )}
-      <BoxLinks>
-        <Link href={hrefOf("G1", { client: clientId })}>
-          Άνοιγμα στη λίστα Παραγωγών
-        </Link>
-      </BoxLinks>
-    </>
+    <Lines label="Παραγωγές">
+      {rows.map((row) => (
+        <Line
+          key={row.id}
+          mark={initialsOf(row.title)}
+          isFaded={!row.isOpen}
+          tag={
+            <Badge tone={row.isOpen ? "strong" : undefined}>{row.state}</Badge>
+          }
+          title={row.title}
+          href={hrefOf("G2", { id: row.id })}
+          sub={row.sub}
+        />
+      ))}
+    </Lines>
   );
 }
 
 export function ChatLink({ clientId }: { clientId: string }) {
   return (
-    <>
-      <p className="muted">Η Συνομιλία με τους Χρήστες του Πελάτη.</p>
-      <BoxLinks>
-        <Link href={hrefOf("J2", { id: clientId })}>
-          Άνοιγμα της Συνομιλίας
-        </Link>
-      </BoxLinks>
-    </>
+    <BoxLinks>
+      <Link href={hrefOf("J2", { id: clientId })}>Άνοιγμα της Συνομιλίας</Link>
+    </BoxLinks>
   );
 }

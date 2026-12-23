@@ -1,5 +1,5 @@
 /* Σελίδα Πελάτη (κεφαλίδα + επτά καρτέλες): τα μικρά κομμάτια (στάδιο, «?», μενού «⋯», Κύριο πρόσωπο, σημείωση).
-   Periwinkle παντού, Butter Yellow μόνο για το γύρισμα, REC μόνο ως τελεία. Κεφαλίδα και γραμμές: b2-lines.css. */
+   Periwinkle παντού, REC μόνο ως τελεία. Κεφαλίδα και γραμμές: b2-lines.css. */
 [data-look='spaces'] {
 & .b2 { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 & .b2 > * { min-width: 0; }
@@ -31,7 +31,6 @@
   content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 0.35rem; border-radius: 50%;
   background: var(--brand-rec); vertical-align: middle;
 }
-& .b2-filming { margin: 0; padding-left: var(--space-3); border-left: 3px solid var(--brand-yellow); font-size: var(--text-sm); }
 
 & .b2-note-form {
   flex-basis: 100%; display: grid; gap: var(--space-2); padding: var(--space-3);

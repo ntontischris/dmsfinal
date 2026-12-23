@@ -8,8 +8,9 @@ import { hrefOf } from "@/spaces/data/screens";
 import { ErrorNotice, fmtDate, fmtMoney } from "@/spaces/screens/shared";
 
 import { ActivityLog } from "./b2-activity-log";
-import { BoxLinks, Line, Lines, Sub } from "./b2-box";
+import { BoxLinks, Fold, Line, Lines, Sub } from "./b2-box";
 import type { ClientPageCtx } from "./b2-context";
+import type { LedgerEntry } from "./b2-load";
 import { Details, Overview } from "./b2-overview";
 import { CLIENT_TAB_LABELS, type ClientTab } from "./b2-page-model";
 import { AgreementLines, ChatLink, OpportunityLines } from "./b2-sections";
@@ -41,13 +42,22 @@ function People({ ctx }: TabProps) {
 }
 
 function OpportunitiesTab({ ctx }: TabProps) {
+  const { rows, openRows } = ctx.d;
+  const closed = rows.filter((row) => !openRows.includes(row));
   return (
-    <Sub id="b2-opportunities" title="Ευκαιρίες">
+    <Sub id="b2-opportunities">
       {/* «Νέα Ευκαιρία» είναι στην κεφαλίδα της σελίδας. */}
-      <OpportunityLines
-        rows={ctx.d.rows}
-        empty="Καμία Ευκαιρία για αυτόν τον Πελάτη."
-      />
+      {rows.length === 0 && (
+        <p className="muted">Καμία Ευκαιρία για αυτόν τον Πελάτη.</p>
+      )}
+      {openRows.length > 0 && <OpportunityLines rows={openRows} />}
+      <Fold
+        label="Κλειστές"
+        count={closed.length}
+        isOpen={openRows.length === 0}
+      >
+        <OpportunityLines rows={closed} />
+      </Fold>
       <BoxLinks>
         <Link href={hrefOf("B3")}>Όλο το Pipeline</Link>
       </BoxLinks>
@@ -57,7 +67,7 @@ function OpportunitiesTab({ ctx }: TabProps) {
 
 function AgreementsTab({ ctx }: TabProps) {
   return (
-    <Sub id="b2-agreements" title="Συμφωνίες">
+    <Sub id="b2-agreements">
       <AgreementLines agreements={ctx.data.agreements ?? []} />
       <BoxLinks>
         <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
@@ -68,7 +78,7 @@ function AgreementsTab({ ctx }: TabProps) {
 
 function ProductionsTab({ ctx }: TabProps) {
   return (
-    <Sub id="b2-productions" title="Παραγωγές">
+    <Sub id="b2-productions">
       <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
         <ProductionsSection clientId={ctx.client.id} />
       </Suspense>
@@ -80,49 +90,45 @@ function Activities({ ctx }: { ctx: ClientPageCtx }) {
   if (ctx.data.activities === null)
     return <ErrorNotice what="οι Δραστηριότητες" />;
   return (
-    <>
-      <p className="muted">
-        Η Δραστηριότητα γράφεται στον Πελάτη ή σε μία από τις ανοιχτές Ευκαιρίες
-        του. Διορθώνεται ή σβήνεται μέσα σε 24 ώρες.
-      </p>
-      <ActivityLog
-        clientId={ctx.client.id}
-        rows={ctx.data.activities}
-        canLog={ctx.canEdit}
-        kinds={ctx.data.lists?.activityKinds ?? []}
-        openOpportunities={ctx.d.logOpportunities}
-        isLines
-      />
-    </>
+    <ActivityLog
+      clientId={ctx.client.id}
+      rows={ctx.data.activities}
+      canLog={ctx.canEdit}
+      kinds={ctx.data.lists?.activityKinds ?? []}
+      openOpportunities={ctx.d.logOpportunities}
+      isLines
+    />
   );
 }
 
-// Συνομιλία, Τι στάλθηκε και Δραστηριότητες.
+// Αριστερά οι Δραστηριότητες (εκεί γράφεις), δίπλα η Συνομιλία και το Τι στάλθηκε.
 function CommsTab({ ctx }: TabProps) {
   const has = (tab: "chat" | "activities" | "dispatches") =>
     ctx.allowed.includes(tab);
   return (
-    <>
-      {has("chat") && (
-        <Sub id="b2-chat" title="Συνομιλία">
-          <ChatLink clientId={ctx.client.id} />
-        </Sub>
-      )}
-      {has("dispatches") && (
-        <Sub id="b2-sent" title="Τι στάλθηκε">
-          <SpacesClientSends
-            clientId={ctx.client.id}
-            hasHistoryLink={sendsCaps(ctx.viewer).canView}
-            filter={ctx.sendsFilter}
-          />
-        </Sub>
-      )}
+    <div className="b2-split">
       {has("activities") && (
         <Sub id="b2-log" title="Δραστηριότητες">
           <Activities ctx={ctx} />
         </Sub>
       )}
-    </>
+      <div className="b2-overview-col">
+        {has("chat") && (
+          <Sub id="b2-chat" title="Συνομιλία με τον Πελάτη">
+            <ChatLink clientId={ctx.client.id} />
+          </Sub>
+        )}
+        {has("dispatches") && (
+          <Sub id="b2-sent" title="Τι στάλθηκε">
+            <SpacesClientSends
+              clientId={ctx.client.id}
+              hasHistoryLink={sendsCaps(ctx.viewer).canView}
+              filter={ctx.sendsFilter}
+            />
+          </Sub>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -139,6 +145,7 @@ function OverdueInvoices({ ctx }: { ctx: ClientPageCtx }) {
           isUrgent
           tag="Ληξιπρόθεσμο"
           title={`Τιμολόγιο ${item.number}`}
+          href={hrefOf("I8", { id: item.id })}
           sub={item.dueDate ? `έληγε ${fmtDate(item.dueDate)}` : undefined}
           amount={fmtMoney(item.remaining)}
         />
@@ -147,11 +154,7 @@ function OverdueInvoices({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-function LedgerLines({
-  entries,
-}: {
-  entries: ClientPageCtx["data"]["ledgerEntries"];
-}) {
+function LedgerLines({ entries }: { entries: readonly LedgerEntry[] }) {
   return (
     <Lines label="Κινήσεις">
       {entries.map((entry, index) => (
@@ -174,18 +177,25 @@ function LedgerLines({
   );
 }
 
-// Η Καρτέλα Πελάτη μέσα στη σελίδα, με σύνδεσμο στην πλήρη.
+const RECENT_ENTRIES = 5;
+
+// Η Καρτέλα Πελάτη μέσα στη σελίδα: ληξιπρόθεσμα, οι πέντε τελευταίες κινήσεις (νεότερη πρώτη) και οι παλιότερες
+// μαζεμένες. Το υπόλοιπο το λέει το κουτάκι «Χρωστά».
 function MoneyTab({ ctx }: TabProps) {
-  const entries = ctx.data.ledgerEntries;
+  const entries = [...ctx.data.ledgerEntries].reverse();
+  const older = entries.slice(RECENT_ENTRIES);
   return (
-    <Sub id="b2-ledger" title="Καρτέλα Πελάτη">
-      {ctx.d.money && <p className="b2-line">{ctx.d.money}</p>}
+    <Sub id="b2-ledger">
       <OverdueInvoices ctx={ctx} />
+      <h3 className="b2-sub-title">Τελευταίες κινήσεις</h3>
       {entries.length === 0 ? (
         <p className="ml-empty">Καμία κίνηση ακόμα.</p>
       ) : (
-        <LedgerLines entries={entries} />
+        <LedgerLines entries={entries.slice(0, RECENT_ENTRIES)} />
       )}
+      <Fold label="Παλιότερες κινήσεις" count={older.length}>
+        <LedgerLines entries={older} />
+      </Fold>
       {ctx.data.ledgerFull && (
         <BoxLinks>
           <Link href={hrefOf("I5", { client: ctx.client.id })}>
@@ -199,10 +209,10 @@ function MoneyTab({ ctx }: TabProps) {
 
 function DetailsTab({ ctx }: TabProps) {
   return (
-    <>
+    <div className="b2-split">
       <Details ctx={ctx} />
       <People ctx={ctx} />
-    </>
+    </div>
   );
 }
 

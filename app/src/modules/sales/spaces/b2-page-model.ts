@@ -1,11 +1,10 @@
-// B2 Σελίδα Πελάτη: καθαρές συναρτήσεις για την κορυφή-ενημέρωση (στάδιο, πρόταση-σύνοψη, Επόμενο βήμα, χρήματα ως
-// πρόταση) και για τις επτά καρτέλες, με τις διευθύνσεις ?tab= να ανοίγουν τη σωστή.
+// B2 Σελίδα Πελάτη: καθαρές συναρτήσεις για την κεφαλίδα (στάδιο, Επόμενο βήμα) και για τις επτά καρτέλες, με τις διευθύνσεις ?tab= να ανοίγουν τη σωστή.
 
 import type { Step } from "@/spaces/kit/steps";
-import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
+import { fmtDate } from "@/spaces/screens/shared";
 
 import type { Opportunity } from "../types";
-import type { B2Ledger, B2Tab } from "./b2-adapter";
+import type { B2Tab } from "./b2-adapter";
 
 // Οι επτά καρτέλες της σελίδας, στη σειρά τους (όπως στο παλιό DMS: όλα του Πελάτη σε ένα μέρος).
 export type ClientTab =
@@ -113,24 +112,4 @@ export const nextStepOf = (
     owner: next.managerName ?? "Χωρίς υπεύθυνο",
     isLate: next.nextStepDue < today,
   };
-};
-
-// Τα χρήματα ως πρόταση, ποτέ ένα σκέτο «0 €».
-export const moneySentence = (
-  ledger: (B2Ledger & { hasEntries: boolean }) | null,
-): string | null => {
-  if (ledger === null) return null;
-  if (!ledger.hasEntries) return "Καμία κίνηση στην Καρτέλα Πελάτη ακόμα.";
-  const toInvoice =
-    ledger.toInvoice === null || ledger.toInvoice === 0
-      ? ""
-      : ` Περιμένουν τιμολόγηση ${fmtMoney(ledger.toInvoice)}.`;
-  if (ledger.balance === 0) return `Δεν χρωστά τίποτα.${toInvoice}`;
-  if (ledger.balance < 0)
-    return `Υπόλοιπο υπέρ του Πελάτη ${fmtMoney(-ledger.balance)}.${toInvoice}`;
-  const overdue =
-    ledger.overdue > 0
-      ? `, από τα οποία ${fmtMoney(ledger.overdue)} ληξιπρόθεσμα`
-      : ", τίποτα ληξιπρόθεσμο";
-  return `Χρωστά ${fmtMoney(ledger.balance)}${overdue}.${toInvoice}`;
 };

@@ -11,15 +11,15 @@ export const initialsOf = (name: string): string =>
     .map((word) => word[0]?.toUpperCase() ?? "")
     .join("");
 
-// Ενότητα μέσα σε καρτέλα (π.χ. «Άνθρωποι» μέσα στα «Στοιχεία»), με δικό της τίτλο και άγκυρα.
+// Ενότητα μέσα σε καρτέλα (π.χ. «Άνθρωποι» μέσα στα «Στοιχεία»). Χωρίς τίτλο όταν θα έλεγε ό,τι και η καρτέλα.
 export function Sub(props: {
   id?: string;
-  title: string;
+  title?: string;
   children: ReactNode;
 }) {
   return (
     <section id={props.id} className="b2-sub">
-      <h3 className="b2-sub-title">{props.title}</h3>
+      {props.title && <h3 className="b2-sub-title">{props.title}</h3>}
       {props.children}
     </section>
   );
@@ -39,6 +39,7 @@ export interface LineProps {
   isFaded?: boolean;
 }
 
+// Με href ανοίγει από οπουδήποτε πάνω της (b2-lines.css)· τα κουμπιά και το «?» κρατούν τη δική τους ενέργεια.
 export function Line(props: LineProps) {
   return (
     <li
@@ -84,6 +85,29 @@ export function Lines({
     <ul className="ml-list b2-lines" aria-label={label}>
       {children}
     </ul>
+  );
+}
+
+// Ό,τι έκλεισε ή πάλιωσε: μαζεμένο σε μία γραμμή, για να μη θέλει σκρολ. Χωρίς τίποτα τρέχον από πάνω, ανοιχτό.
+export function Fold({
+  label,
+  count,
+  isOpen = false,
+  children,
+}: {
+  label: string;
+  count: number;
+  isOpen?: boolean;
+  children: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <details className="b2-fold" open={isOpen}>
+      <summary>
+        {label} <span className="b2-tab-count">{count}</span>
+      </summary>
+      {children}
+    </details>
   );
 }
 

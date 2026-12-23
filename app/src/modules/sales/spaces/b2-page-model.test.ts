@@ -7,7 +7,6 @@ import { relationshipSteps } from "./b2-adapter";
 import {
   clientTabsFor,
   currentTabOf,
-  moneySentence,
   nextStepOf,
   stageOf,
   shownSteps,
@@ -32,21 +31,6 @@ const opportunity = (overrides: Partial<Opportunity> = {}): Opportunity => ({
   followsTitle: null,
   closedAt: null,
   createdAt: "2026-10-01T10:00:00Z",
-  ...overrides,
-});
-
-const ledger = (
-  overrides: Partial<{
-    balance: number;
-    overdue: number;
-    toInvoice: number | null;
-    hasEntries: boolean;
-  }> = {},
-) => ({
-  balance: 0,
-  overdue: 0,
-  toInvoice: null,
-  hasEntries: true,
   ...overrides,
 });
 
@@ -95,43 +79,6 @@ describe("nextStepOf", () => {
       owner: "Χωρίς υπεύθυνο",
       isLate: false,
     });
-  });
-});
-
-describe("moneySentence", () => {
-  it("should say nothing when the ledger is not visible", () => {
-    expect(moneySentence(null)).toBeNull();
-  });
-
-  it("should say there is no movement yet", () => {
-    expect(moneySentence(ledger({ hasEntries: false }))).toBe(
-      "Καμία κίνηση στην Καρτέλα Πελάτη ακόμα.",
-    );
-  });
-
-  it("should never show a bare zero", () => {
-    expect(moneySentence(ledger())).toBe("Δεν χρωστά τίποτα.");
-  });
-
-  it("should name the overdue part and what waits for invoicing", () => {
-    const text = moneySentence(
-      ledger({ balance: 500, overdue: 200, toInvoice: 300 }),
-    );
-    expect(text).toMatch(/^Χρωστά 500/);
-    expect(text).toMatch(/από τα οποία 200.* ληξιπρόθεσμα\./);
-    expect(text).toMatch(/Περιμένουν τιμολόγηση 300/);
-  });
-
-  it("should say when nothing is overdue", () => {
-    expect(moneySentence(ledger({ balance: 500 }))).toMatch(
-      /, τίποτα ληξιπρόθεσμο\.$/,
-    );
-  });
-
-  it("should word a balance in the Client's favour", () => {
-    expect(moneySentence(ledger({ balance: -400 }))).toMatch(
-      /^Υπόλοιπο υπέρ του Πελάτη 400/,
-    );
   });
 });
 

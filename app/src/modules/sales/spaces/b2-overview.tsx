@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { hrefOf } from "@/spaces/data/screens";
 
@@ -7,9 +8,11 @@ import { BoxLinks, Line, Lines, Sub, initialsOf } from "./b2-box";
 import { ClientContact } from "./b2-contact";
 import type { ClientPageCtx } from "./b2-context";
 import { ClientPlace } from "./b2-place";
+import { RunningProductions } from "./b2-productions";
 import { ClientReminders } from "./b2-reminders";
+import { OpportunityLines } from "./b2-sections";
 
-// Η καρτέλα «Επισκόπηση» (τι τρέχει τώρα, χρήματα, υπενθυμίσεις, τελευταίες κινήσεις) και τα «Στοιχεία» του Πελάτη.
+// Η καρτέλα «Επισκόπηση» (τι τρέχει τώρα, τελευταίες κινήσεις, υπενθυμίσεις) και τα «Στοιχεία» του Πελάτη.
 
 const dash = (value: string): string => (value === "" ? "—" : value);
 
@@ -63,42 +66,26 @@ export function Details({ ctx }: { ctx: ClientPageCtx }) {
 const tabHref = (ctx: ClientPageCtx, tab: string): string =>
   hrefOf("B2", { id: ctx.client.id, tab });
 
-// «Τρέχει τώρα»: η ενεργή Συμφωνία, το επόμενο γύρισμα και οι ανοιχτές Ευκαιρίες, μία πρόταση η καθεμία.
+// «Τρέχει τώρα»: ανοιχτές Ευκαιρίες και Παραγωγές. Συμφωνία, χρέος και γύρισμα τα λένε ήδη τα κουτάκια της κεφαλίδας.
 function RunningNow({ ctx }: { ctx: ClientPageCtx }) {
-  const hasAgreements = ctx.allowed.includes("agreements");
-  const active = ctx.d.activeAgreement;
+  const { openRows } = ctx.d;
   return (
-    <Sub title="Τρέχει τώρα">
-      {hasAgreements && (
-        <p className="b2-line">
-          {active ? `Συμφωνία: ${active}.` : "Καμία ενεργή Συμφωνία."}
-          {ctx.d.agreementEnd && ` ${ctx.d.agreementEnd.text}.`}
-        </p>
+    <>
+      <Sub title="Ανοιχτές Ευκαιρίες">
+        {openRows.length === 0 ? (
+          <p className="muted">Καμία ανοιχτή.</p>
+        ) : (
+          <OpportunityLines rows={openRows} />
+        )}
+      </Sub>
+      {ctx.tabs.includes("productions") && (
+        <Sub title="Ανοιχτές Παραγωγές">
+          <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
+            <RunningProductions clientId={ctx.client.id} />
+          </Suspense>
+        </Sub>
       )}
-      {ctx.d.filming && (
-        <p className="b2-filming">Επόμενο γύρισμα: {ctx.d.filming.text}</p>
-      )}
-      {ctx.d.openRows.map((row) => (
-        <p key={row.id} className="b2-line">
-          Ευκαιρία <Link href={row.href}>«{row.title}»</Link> · {row.badge}
-        </p>
-      ))}
-      {!hasAgreements && ctx.d.openRows.length === 0 && !ctx.d.filming && (
-        <p className="ml-empty">Τίποτα ανοιχτό αυτή τη στιγμή.</p>
-      )}
-    </Sub>
-  );
-}
-
-function Money({ ctx }: { ctx: ClientPageCtx }) {
-  if (ctx.d.money === null) return null;
-  return (
-    <Sub title="Χρήματα">
-      <p className="b2-line">{ctx.d.money}</p>
-      <BoxLinks>
-        <Link href={tabHref(ctx, "money")}>Δες την Καρτέλα</Link>
-      </BoxLinks>
-    </Sub>
+    </>
   );
 }
 
@@ -128,6 +115,9 @@ function Recent({ ctx }: { ctx: ClientPageCtx }) {
               mark={initialsOf(row.by)}
               tag={row.kind}
               title={row.text}
+              href={
+                ctx.tabs.includes("comms") ? tabHref(ctx, "comms") : undefined
+              }
               sub={`${row.when} · ${row.by}`}
             />
           ))}
@@ -142,16 +132,15 @@ function Recent({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-// Σε τρεις στήλες, ώστε να χωρά σε μία οθόνη: τι τρέχει, χρήματα, υπενθυμίσεις και τελευταίες κινήσεις.
+// Σε στήλες, ώστε να χωρά σε μία οθόνη: τι τρέχει, τελευταίες κινήσεις, υπενθυμίσεις.
 export function Overview({ ctx }: { ctx: ClientPageCtx }) {
   return (
     <div className="b2-overview">
-      <RunningNow ctx={ctx} />
-      <Money ctx={ctx} />
       <div className="b2-overview-col">
-        <Reminders ctx={ctx} />
-        <Recent ctx={ctx} />
+        <RunningNow ctx={ctx} />
       </div>
+      <Recent ctx={ctx} />
+      <Reminders ctx={ctx} />
     </div>
   );
 }

@@ -144,9 +144,9 @@ function HeroFacts({ ctx }: { ctx: ClientPageCtx }) {
   const facts = heroFacts({
     next: ctx.d.next,
     agreements: ctx.data.agreements,
-    ledger: ctx.data.ledger,
+    ledger: ctx.tabs.includes("money") ? ctx.data.ledger : null,
     filming: ctx.tabs.includes("productions")
-      ? (ctx.d.filming?.text ?? null)
+      ? ctx.d.filming
       : undefined,
     today: ctx.today,
   });
