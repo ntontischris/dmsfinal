@@ -18,7 +18,7 @@ import { getClient, getClientCard } from "../queries-clients";
 import type { ClientDetail, ClientRow, SalesCaps } from "../types";
 import { AccessRequest } from "./access-request";
 import { allowedTabs, type B2TabRights } from "./b2-adapter";
-import { AttentionPanel, ClientNotices } from "./b2-briefing";
+import { ClientNotices } from "./b2-briefing";
 import {
   deriveClientPage,
   type ClientPageCtx,
@@ -146,17 +146,15 @@ async function ClientView(props: ClientViewProps) {
   const current = currentTabOf(props.tab, ctx.tabs);
   return (
     <Frame>
-      <div className="b2">
+      <ClientTabs ctx={ctx} current={current}>
         <ClientHero ctx={ctx} />
         <ClientNotices ctx={ctx} />
-        <AttentionPanel ctx={ctx} />
-        <ClientTabs ctx={ctx} current={current} />
-      </div>
+      </ClientTabs>
     </Frame>
   );
 }
 
-// B2 Σελίδα Πελάτη: κεφαλίδα με το Επόμενο βήμα, «Χρειάζεται προσοχή» πάντα ορατό και επτά καρτέλες (Επισκόπηση,
+// B2 Σελίδα Πελάτη: κεφαλίδα με τέσσερα κουτάκια (Επόμενο βήμα, Συμφωνία, Χρωστά, γύρισμα) και επτά καρτέλες (Επισκόπηση,
 // Ευκαιρίες, Συμφωνίες, Παραγωγές, Χρήματα, Επικοινωνία, Στοιχεία). Η πρόσβαση αποφασίζεται στη βάση, όπως στη σημερινή σελίδα.
 export async function SpacesClient({
   clientId,

@@ -85,41 +85,6 @@ export const shownSteps = (steps: readonly Step[]): Step[] =>
 export const stageOf = (steps: readonly Step[]): string =>
   steps.find((step) => step.state === "current")?.label ?? "Υποψήφιος";
 
-const countText = (n: number): string =>
-  n === 0
-    ? "χωρίς ανοιχτή Ευκαιρία"
-    : n === 1
-      ? "με 1 ανοιχτή Ευκαιρία"
-      : `με ${n} ανοιχτές Ευκαιρίες`;
-
-export interface LeadInput {
-  stage: string;
-  openCount: number;
-  // undefined = ο Χρήστης δεν βλέπει Συμφωνίες· null = καμία ενεργή.
-  activeAgreement: string | null | undefined;
-  ledger: B2Ledger | null;
-}
-
-// «Σε στάδιο «Πρόταση», με 3 ανοιχτές Ευκαιρίες, χωρίς ενεργή Συμφωνία και χωρίς υπόλοιπο.»
-export const leadSentence = (input: LeadInput): string => {
-  const parts = [
-    `Σε στάδιο «${input.stage}»`,
-    countText(input.openCount),
-    input.activeAgreement === undefined
-      ? null
-      : input.activeAgreement === null
-        ? "χωρίς ενεργή Συμφωνία"
-        : `με ενεργή Συμφωνία «${input.activeAgreement}»`,
-    input.ledger === null
-      ? null
-      : input.ledger.balance === 0
-        ? "χωρίς υπόλοιπο"
-        : `με υπόλοιπο ${fmtMoney(input.ledger.balance)}`,
-  ].filter((part): part is string => part !== null);
-  const last = parts.pop();
-  return parts.length === 0 ? `${last}.` : `${parts.join(", ")} και ${last}.`;
-};
-
 export interface NextStep {
   opportunityId: string;
   step: string;

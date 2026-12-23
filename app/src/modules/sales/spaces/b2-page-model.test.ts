@@ -7,7 +7,6 @@ import { relationshipSteps } from "./b2-adapter";
 import {
   clientTabsFor,
   currentTabOf,
-  leadSentence,
   moneySentence,
   nextStepOf,
   stageOf,
@@ -49,45 +48,6 @@ const ledger = (
   toInvoice: null,
   hasEntries: true,
   ...overrides,
-});
-
-describe("leadSentence", () => {
-  it("should join every known fact into one sentence", () => {
-    expect(
-      leadSentence({
-        stage: "Πρόταση",
-        openCount: 3,
-        activeAgreement: null,
-        ledger: ledger(),
-      }),
-    ).toBe(
-      "Σε στάδιο «Πρόταση», με 3 ανοιχτές Ευκαιρίες, χωρίς ενεργή Συμφωνία και χωρίς υπόλοιπο.",
-    );
-  });
-
-  it("should name the active Agreement and a balance", () => {
-    expect(
-      leadSentence({
-        stage: "Συμφωνία",
-        openCount: 1,
-        activeAgreement: "Social B",
-        ledger: ledger({ balance: 120 }),
-      }),
-    ).toMatch(
-      /^Σε στάδιο «Συμφωνία», με 1 ανοιχτή Ευκαιρία, με ενεργή Συμφωνία «Social B» και με υπόλοιπο 120/,
-    );
-  });
-
-  it("should leave out what the viewer cannot see", () => {
-    expect(
-      leadSentence({
-        stage: "Υποψήφιος",
-        openCount: 0,
-        activeAgreement: undefined,
-        ledger: null,
-      }),
-    ).toBe("Σε στάδιο «Υποψήφιος» και χωρίς ανοιχτή Ευκαιρία.");
-  });
 });
 
 describe("nextStepOf", () => {

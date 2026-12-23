@@ -84,12 +84,9 @@ const ledgerOf = (data: LedgerData) => ({
   hasEntries: data.entries.length > 0,
 });
 
-// Τα ληξιπρόθεσμα Τιμολόγια με αριθμό: μόνο όταν η Καρτέλα λέει ότι υπάρχουν.
-async function loadOverdue(
-  clientId: string,
-  overdue: number,
-): Promise<OverdueInvoice[] | null> {
-  if (overdue <= 0) return null;
+// Τα ληξιπρόθεσμα Τιμολόγια του Πελάτη με αριθμό. Ζητούνται μαζί με τα υπόλοιπα (όχι μετά την Καρτέλα), για να μην
+// προστίθεται ένας γύρος αναμονής· φαίνονται μόνο όταν η Καρτέλα λέει ότι υπάρχουν.
+async function loadOverdue(clientId: string): Promise<OverdueInvoice[] | null> {
   const invoices = await getInvoices("overdue");
   if (!invoices.ok) return null;
   return invoices.data.items
@@ -130,6 +127,7 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
     activities,
     renewal,
     reminders,
+    overdueInvoices,
   ] = await Promise.all([
     listClientOpportunities(client.id),
     rights.agreements ? listAgreements({ clientId: client.id }) : null,
@@ -143,6 +141,7 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
       : null,
     getClientRenewalDue(client.id),
     listMyClientReminders(client.id),
+    rights.ledger && input.isLedgerFull ? loadOverdue(client.id) : null,
   ]);
   const overview = overviews.ok ? overviews.data[0] : undefined;
   const failed = [
@@ -159,9 +158,7 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
     ledgerEntries: ledger?.ok ? ledger.data.entries : [],
     ledgerFull: input.isLedgerFull,
     overdueInvoices:
-      ledger?.ok && input.isLedgerFull
-        ? await loadOverdue(client.id, ledger.data.overdue)
-      : null,
+      ledger?.ok && ledger.data.overdue > 0 ? overdueInvoices : null,
     nextFilming: overview?.nextFilming ?? null,
     lists: lists.ok ? lists.data : null,
     assignable,

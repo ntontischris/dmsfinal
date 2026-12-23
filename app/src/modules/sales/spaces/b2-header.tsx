@@ -3,18 +3,19 @@ import Link from "next/link";
 import { can } from "@/modules/access";
 import { SpacesHistoryLink } from "@/modules/audit";
 import { hrefOf } from "@/spaces/data/screens";
-import { Badge, fmtMoney } from "@/spaces/screens/shared";
+import { Badge } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
 import { initialsOf } from "./b2-box";
 import type { ClientPageCtx } from "./b2-context";
 import { ClientDelete } from "./b2-delete";
+import { heroFacts, type HeroFact } from "./b2-facts";
 import { ClientNewOpportunity } from "./b2-new-opportunity";
 import { NoteToggle } from "./b2-note";
 import { ClientTransfer } from "./b2-transfer";
 
-// Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): στάδιο, όνομα, πρόταση-σύνοψη, μεγάλο το Επόμενο
-// βήμα και αχνά τα νούμερα· δεξιά «Άνοιγμα Ευκαιρίας», «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
+// Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): στάδιο, όνομα, Πόλη, Υπεύθυνος και σχέση σε μία
+// γραμμή, και τέσσερα κουτάκια (Επόμενο βήμα, Συμφωνία, Χρωστά, Επόμενο γύρισμα)· δεξιά «Άνοιγμα Ευκαιρίας», «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
 // Συγχώνευση διπλών, Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
 
 function StagePill({ ctx }: { ctx: ClientPageCtx }) {
@@ -110,49 +111,75 @@ function HeroActions({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-// Το ένα μεγάλο στοιχείο: το πιο κοντινό Επόμενο βήμα («Κλήση, 08/01/2099» σε δικό του span).
-function NextStepFact({ ctx }: { ctx: ClientPageCtx }) {
-  const next = ctx.d.next;
-  if (next === null)
-    return (
-      <p className="ml-hero-amount b2-hero-next" data-open="false">
-        <span>Κανένα Επόμενο βήμα</span>
-        <small>δεν υπάρχει ανοιχτή Ευκαιρία με ημερομηνία</small>
-      </p>
-    );
+// Υποψήφιος → Πρόταση → Συμφωνία (→ Ανανέωση), μικρά δίπλα στον Υπεύθυνο· το στάδιο αλλάζει μόνο του.
+function Relationship({ ctx }: { ctx: ClientPageCtx }) {
+  if (ctx.isReadOnly) return null;
   return (
-    <p className="ml-hero-amount b2-hero-next" data-open="true">
-      <span>
-        {next.step}, <span className="b2-num">{next.due}</span>
-      </span>
-      <small>
-        Επόμενο βήμα · Ευκαιρία «{next.title}» · {next.owner}
-        {next.isLate && <span className="b2-rec"> πέρασε</span>}
-      </small>
-    </p>
+    <ol className="b2-steps" aria-label="Σχέση με τον Πελάτη">
+      {ctx.d.steps.map((step) => (
+        <li
+          key={step.label}
+          data-state={step.state}
+          aria-current={step.state === "current" ? "step" : undefined}
+        >
+          {step.label}
+        </li>
+      ))}
+    </ol>
   );
 }
 
-// Τα «Σε αριθμούς» της παλιάς πλαϊνής στήλης και ο Υπεύθυνος, ως αχνά στοιχεία.
-const factsOf = (ctx: ClientPageCtx): string =>
-  [
+function FactBody({ fact }: { fact: HeroFact }) {
+  return (
+    <>
+      <span className="b2-fact-label">{fact.label}</span>
+      <strong className="b2-fact-value">{fact.value}</strong>
+      <small className="b2-fact-hint">{fact.hint}</small>
+    </>
+  );
+}
+
+// Τα τέσσερα κουτάκια· το καθένα ανοίγει την καρτέλα του, αν τη βλέπει ο Χρήστης.
+function HeroFacts({ ctx }: { ctx: ClientPageCtx }) {
+  const facts = heroFacts({
+    next: ctx.d.next,
+    agreements: ctx.data.agreements,
+    ledger: ctx.data.ledger,
+    filming: ctx.tabs.includes("productions")
+      ? (ctx.d.filming?.text ?? null)
+      : undefined,
+    today: ctx.today,
+  });
+  return (
+    <ul className="b2-facts" aria-label="Με μια ματιά">
+      {facts.map((fact) => (
+        <li key={fact.label}>
+          {ctx.tabs.includes(fact.tab) ? (
+            <a
+              className="b2-fact"
+              data-tone={fact.tone}
+              href={hrefOf("B2", { id: ctx.client.id, tab: fact.tab })}
+            >
+              <FactBody fact={fact} />
+            </a>
+          ) : (
+            <div className="b2-fact" data-tone={fact.tone}>
+              <FactBody fact={fact} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
+  const place = [
+    ctx.client.city,
     ctx.isReadOnly
       ? null
       : `Υπεύθυνος: ${ctx.client.managerName ?? NO_MANAGER_LABEL}`,
-    ctx.isReadOnly
-      ? null
-      : `Ανοιχτές Ευκαιρίες: ${ctx.data.opportunities.filter((o) => o.outcome === "open").length}`,
-    ctx.data.agreements === null
-      ? null
-      : `Συμφωνίες: ${ctx.data.agreements.length}`,
-    ctx.data.ledger === null
-      ? null
-      : `Υπόλοιπο: ${fmtMoney(ctx.data.ledger.balance)}`,
-  ]
-    .filter((part): part is string => part !== null)
-    .join(" · ");
-
-export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
+  ].filter((part): part is string => Boolean(part));
   return (
     <header className="ml-hero b2-hero">
       <span className="b2-hero-clip" aria-hidden="true">
@@ -161,11 +188,13 @@ export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
       <div className="b2-hero-text">
         <StagePill ctx={ctx} />
         <h1>{ctx.client.name}</h1>
-        <p className="b2-hero-lead">{ctx.d.lead}</p>
-        <NextStepFact ctx={ctx} />
-        <p className="b2-hero-facts">{factsOf(ctx)}</p>
+        <div className="b2-hero-sub">
+          {place.length > 0 && <span>{place.join(" · ")}</span>}
+          <Relationship ctx={ctx} />
+        </div>
       </div>
       <HeroActions ctx={ctx} />
+      <HeroFacts ctx={ctx} />
     </header>
   );
 }

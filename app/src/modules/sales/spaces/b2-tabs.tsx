@@ -14,9 +14,10 @@ import { Details, Overview } from "./b2-overview";
 import { CLIENT_TAB_LABELS, type ClientTab } from "./b2-page-model";
 import { AgreementLines, ChatLink, OpportunityLines } from "./b2-sections";
 import { ProductionsSection } from "./b2-productions";
+import { ClientTabsSwitch } from "./b2-tabs-switch";
 
 // Η Σελίδα Πελάτη κάτω από την κεφαλίδα: επτά καρτέλες (Επισκόπηση, Ευκαιρίες, Συμφωνίες, Παραγωγές, Χρήματα,
-// Επικοινωνία, Στοιχεία). Κάθε καρτέλα είναι σύνδεσμος ?tab=, και φορτώνει μόνο ό,τι δείχνει η τρέχουσα.
+// Επικοινωνία, Στοιχεία). Η αλλαγή καρτέλας δεν ξαναφορτώνει τη σελίδα· ο σύνδεσμος ?tab= μένει για ανανέωση.
 
 interface TabProps {
   ctx: ClientPageCtx;
@@ -222,35 +223,37 @@ const countOf = (ctx: ClientPageCtx, tab: ClientTab): number | null => {
   return null;
 };
 
+// Όλες οι καρτέλες αποδίδονται μία φορά· η αλλαγή γίνεται στον browser (ClientTabsSwitch). Ό,τι φέρνει δικά του
+// δεδομένα (Παραγωγές, Τι στάλθηκε, Χρήστες) έρχεται μέσα σε Suspense, για να μην καθυστερεί την κεφαλίδα.
 export function ClientTabs({
   ctx,
   current,
+  children,
 }: {
   ctx: ClientPageCtx;
   current: ClientTab;
+  children: ReactNode;
 }) {
-  const Panel = PANELS[current];
+  const tabs = ctx.tabs.map((tab) => ({
+    id: tab,
+    label: CLIENT_TAB_LABELS[tab],
+    href: hrefOf("B2", { id: ctx.client.id, tab }),
+    count: countOf(ctx, tab),
+  }));
+  const panels = Object.fromEntries(
+    ctx.tabs.map((tab) => {
+      const Panel = PANELS[tab];
+      return [
+        tab,
+        <Suspense key={tab} fallback={<p className="ml-empty">Φορτώνουν…</p>}>
+          <Panel ctx={ctx} />
+        </Suspense>,
+      ];
+    }),
+  );
   return (
-    <>
-      <nav className="tabs b2-tabs" aria-label="Ενότητες Πελάτη">
-        {ctx.tabs.map((tab) => {
-          const count = countOf(ctx, tab);
-          return (
-            <Link
-              key={tab}
-              className="tab"
-              href={hrefOf("B2", { id: ctx.client.id, tab })}
-              aria-current={tab === current ? "page" : undefined}
-            >
-              {CLIENT_TAB_LABELS[tab]}
-              {count ? <span className="b2-tab-count">{count}</span> : null}
-            </Link>
-          );
-        })}
-      </nav>
-      <section className="ml-box b2-panel" aria-label={CLIENT_TAB_LABELS[current]}>
-        <Panel ctx={ctx} />
-      </section>
-    </>
+    <ClientTabsSwitch tabs={tabs} initial={current} panels={panels}>
+      {children}
+    </ClientTabsSwitch>
   );
 }

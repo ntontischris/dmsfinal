@@ -3,13 +3,13 @@ import Link from "next/link";
 import { hrefOf } from "@/spaces/data/screens";
 
 import { NO_MANAGER_LABEL } from "../labels";
-import { BoxLinks, Sub } from "./b2-box";
+import { BoxLinks, Line, Lines, Sub, initialsOf } from "./b2-box";
 import { ClientContact } from "./b2-contact";
 import type { ClientPageCtx } from "./b2-context";
 import { ClientPlace } from "./b2-place";
 import { ClientReminders } from "./b2-reminders";
 
-// Η καρτέλα «Επισκόπηση» (τι τρέχει τώρα, υπενθυμίσεις, χρήματα, σχέση) και τα «Στοιχεία» του Πελάτη.
+// Η καρτέλα «Επισκόπηση» (τι τρέχει τώρα, χρήματα, υπενθυμίσεις, τελευταίες κινήσεις) και τα «Στοιχεία» του Πελάτη.
 
 const dash = (value: string): string => (value === "" ? "—" : value);
 
@@ -112,33 +112,46 @@ function Reminders({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-// Υποψήφιος → Πρόταση → Συμφωνία (→ Ανανέωση): το στάδιο αλλάζει μόνο του.
-function Relationship({ ctx }: { ctx: ClientPageCtx }) {
-  if (ctx.isReadOnly) return null;
+// Οι τρεις τελευταίες Δραστηριότητες· όλες στην «Επικοινωνία».
+function Recent({ ctx }: { ctx: ClientPageCtx }) {
+  const rows = ctx.data.activities;
+  if (rows === null) return null;
   return (
-    <Sub title="Σχέση με τον Πελάτη">
-      <ol className="b2-steps" aria-label="Σχέση με τον Πελάτη">
-        {ctx.d.steps.map((step) => (
-          <li
-            key={step.label}
-            data-state={step.state}
-            aria-current={step.state === "current" ? "step" : undefined}
-          >
-            {step.label}
-          </li>
-        ))}
-      </ol>
+    <Sub title="Τελευταίες κινήσεις">
+      {rows.length === 0 ? (
+        <p className="ml-empty">Καμία κίνηση ακόμα.</p>
+      ) : (
+        <Lines label="Τελευταίες κινήσεις">
+          {rows.slice(0, 3).map((row) => (
+            <Line
+              key={row.id}
+              mark={initialsOf(row.by)}
+              tag={row.kind}
+              title={row.text}
+              sub={`${row.when} · ${row.by}`}
+            />
+          ))}
+        </Lines>
+      )}
+      {ctx.tabs.includes("comms") && (
+        <BoxLinks>
+          <Link href={tabHref(ctx, "comms")}>Όλη η Επικοινωνία</Link>
+        </BoxLinks>
+      )}
     </Sub>
   );
 }
 
+// Σε τρεις στήλες, ώστε να χωρά σε μία οθόνη: τι τρέχει, χρήματα, υπενθυμίσεις και τελευταίες κινήσεις.
 export function Overview({ ctx }: { ctx: ClientPageCtx }) {
   return (
-    <>
+    <div className="b2-overview">
       <RunningNow ctx={ctx} />
-      <Reminders ctx={ctx} />
       <Money ctx={ctx} />
-      <Relationship ctx={ctx} />
-    </>
+      <div className="b2-overview-col">
+        <Reminders ctx={ctx} />
+        <Recent ctx={ctx} />
+      </div>
+    </div>
   );
 }

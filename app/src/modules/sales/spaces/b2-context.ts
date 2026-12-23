@@ -5,7 +5,6 @@ import type { Step } from "@/spaces/kit/steps";
 
 import type { ClientDetail, ClientRow, Opportunity, SalesCaps } from "../types";
 import {
-  ATTENTION_LABEL,
   activeAgreementText,
   clientSummary,
   opportunityRows,
@@ -16,7 +15,6 @@ import {
 } from "./b2-adapter";
 import type { Loaded } from "./b2-load";
 import {
-  leadSentence,
   moneySentence,
   nextStepOf,
   stageOf,
@@ -46,8 +44,6 @@ export interface ClientPageInput {
 export interface ClientDerived {
   steps: Step[];
   stage: string;
-  lead: string;
-  attention: SummaryLine | undefined;
   agreementEnd: SummaryLine | undefined;
   filming: SummaryLine | undefined;
   next: NextStep | null;
@@ -109,16 +105,6 @@ export function deriveClientPage(p: ClientPageInput): ClientDerived {
   return {
     steps,
     stage,
-    lead: leadSentence({
-      stage,
-      openCount: open.length,
-      activeAgreement:
-        data.agreements === null
-          ? undefined
-          : (data.agreements.find((a) => a.state === "active")?.title ?? null),
-      ledger: data.ledger,
-    }),
-    attention: findLine(lines, ATTENTION_LABEL),
     agreementEnd: findLine(lines, "Συμφωνία"),
     filming: findLine(lines, "Επόμενο γύρισμα"),
     next: nextStepOf(data.opportunities, p.today),
