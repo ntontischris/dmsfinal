@@ -3,7 +3,7 @@
 -- Φανταστικά δεδομένα· όλα ζουν μέσα στη συναλλαγή. Όλες οι ημερομηνίες είναι σταθερές και η ώρα περνά ως p_now,
 -- άρα το τεστ δεν εξαρτάται από τη μέρα εκτέλεσης. Οι κλειστοί πίνακες δεν διαβάζονται ποτέ ως authenticated.
 begin;
-select plan(46);
+select plan(53);
 
 -- ───────────── Χρήστες ─────────────
 -- a1 Ιδιοκτήτης · a2 Λογιστής · a3 Πωλήσεις (Υπεύθυνος c1, c2, c3) · a4 Πωλήσεις (Υπεύθυνος c4)
@@ -87,7 +87,8 @@ select x.id::uuid, k.id, x.qty
   join public.provision_kinds k on k.code = x.code;
 insert into public.agreement_periods (id, agreement_id, n, starts, ends, is_partial, gives_provisions) values
   ('00000000-0000-0000-0000-000000000a11', '00000000-0000-0000-0000-0000000000f1', 1, date '2026-02-01', date '2026-02-28', false, true),
-  ('00000000-0000-0000-0000-000000000a12', '00000000-0000-0000-0000-0000000000f1', 2, date '2026-03-01', date '2026-03-31', false, true);
+  ('00000000-0000-0000-0000-000000000a12', '00000000-0000-0000-0000-0000000000f1', 2, date '2026-03-01', date '2026-03-31', false, true),
+  ('00000000-0000-0000-0000-000000000a21', '00000000-0000-0000-0000-0000000000f2', 1, date '2025-12-01', date '2025-12-31', false, true);
 insert into public.agreement_period_provisions (period_id, kind_id, given)
 select p.id::uuid, k.id, x.qty
   from (values ('shoot', 2), ('reel', 4)) as x (code, qty)
@@ -212,6 +213,11 @@ select is((public.t_row('a1', 'c3') ->> 'balance_cents')::bigint, 0::bigint, 'Χ
 select is((public.t_row('a1', 'c1') ->> 'last_contact')::timestamptz, timestamptz '2026-02-01 10:00+00',
   'Τελευταία επαφή: η πιο πρόσφατη Δραστηριότητα με το χέρι (όχι γεγονός του συστήματος)');
 select is(public.t_row('a1', 'c3') ->> 'last_contact', null, 'Χωρίς Δραστηριότητες δεν υπάρχει επαφή');
+select is((public.t_row('a1', 'c1') ->> 'agreement_ends')::date, date '2026-03-31', 'Συμφωνία: η τελευταία μέρα της ενεργής');
+select is((public.t_row('a1', 'c2') ->> 'agreement_ends')::date, date '2025-12-31', 'Χωρίς ενεργή: πότε έληξε η τελευταία');
+select is(public.t_row('a1', 'c3') ->> 'agreement_ends', null, 'Χωρίς Συμφωνία δεν υπάρχει λήξη');
+select is(public.t_row('a1', 'c1') ->> 'next_step', 'Επόμενο', 'Επόμενο βήμα της ανοιχτής Ευκαιρίας');
+select is((public.t_row('a1', 'c1') ->> 'next_step_due')::date, date '2027-06-01', 'Η προθεσμία του Επόμενου βήματος');
 
 -- ───────────── Λογιστής: Πελάτες, Συμφωνίες, Οικονομικά· όχι Ευκαιρίες, όχι Γυρίσματα ─────────────
 select is((select count(*)::int from public.t_ov('a2')), 4, 'Λογιστής: βλέπει όλους τους Πελάτες');
@@ -220,6 +226,7 @@ select is((public.t_row('a2', 'c1') ->> 'active_agreements')::int, 1, 'Λογι�
 select is((public.t_row('a2', 'c1') ->> 'balance_cents')::bigint, 98800::bigint, 'Λογιστής: βλέπει το υπόλοιπο');
 select is(public.t_row('a2', 'c1') ->> 'last_contact', null, 'Λογιστής: χωρίς Ευκαιρίες δεν βλέπει επαφές');
 select is(public.t_row('a2', 'c1') ->> 'next_filming', null, 'Λογιστής: χωρίς Γυρίσματα δεν βλέπει το επόμενο');
+select is(public.t_row('a2', 'c1') ->> 'next_step', null, 'Λογιστής: χωρίς Ευκαιρίες δεν βλέπει το Επόμενο βήμα');
 
 -- ───────────── Πωλήσεις: μόνο οι δικοί του Πελάτες, χωρίς Καρτέλα ─────────────
 select is((select count(*)::int from public.t_ov('a3')), 3, 'Πωλήσεις: τρεις γραμμές, οι δικοί του Πελάτες');
@@ -237,6 +244,7 @@ select is(public.t_row('a5', 'c1') ->> 'status', 'active', 'Χωρίς Συμφ�
 select is(public.t_row('a5', 'c2') ->> 'status', 'inactive', 'Χωρίς Συμφωνίες: ο Πελάτης φαίνεται ανενεργός');
 select is(public.t_row('a5', 'c1') ->> 'active_agreements', null, 'Χωρίς Συμφωνίες: το πλήθος είναι null');
 select is(public.t_row('a5', 'c1') ->> 'package_name', null, 'Χωρίς Συμφωνίες: κανένα Πακέτο');
+select is(public.t_row('a5', 'c1') ->> 'agreement_ends', null, 'Χωρίς Συμφωνίες: καμία λήξη');
 select is(public.t_row('a5', 'c1') -> 'provisions', '[]'::jsonb, 'Χωρίς Συμφωνίες: καμία Παροχή');
 select is(public.t_row('a5', 'c1') ->> 'balance_cents', null, 'Χωρίς Οικονομικά: το υπόλοιπο είναι null');
 

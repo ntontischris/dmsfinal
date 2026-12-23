@@ -82,58 +82,6 @@ export interface B2Ledger {
   toInvoice: number | null;
 }
 
-export interface SummaryLine {
-  label: string;
-  text: string;
-  tab: B2Tab;
-}
-
-export const ATTENTION_LABEL = "Χρειάζεται προσοχή";
-
-const MS_PER_DAY = 86_400_000;
-
-const risksLine = (
-  ledger: B2Ledger | null,
-  opportunities: readonly Opportunity[],
-  today: string,
-): SummaryLine | null => {
-  const overdue =
-    ledger !== null && ledger.overdue > 0
-      ? [`ληξιπρόθεσμα ${fmtMoney(ledger.overdue)}`]
-      : [];
-  const forgotten = opportunities
-    .filter((o) => isForgotten(o, today))
-    .map((o) => `ξεχασμένη Ευκαιρία «${o.title}» (πέρασε το Επόμενο βήμα)`);
-  const risks = [...overdue, ...forgotten];
-  if (risks.length === 0) return null;
-  return {
-    label: ATTENTION_LABEL,
-    text: risks.join(" · "),
-    tab: forgotten.length > 0 ? "opportunities" : "ledger",
-  };
-};
-
-// Πότε λήγει η ενεργή Συμφωνία, για να προλαβαίνεις την ανανέωση.
-const agreementLine = (
-  agreements: readonly AgreementRow[],
-  today: string,
-): SummaryLine | null => {
-  const active = agreements.find(
-    (a) => a.state === "active" && a.endOn !== null,
-  );
-  if (!active?.endOn) return null;
-  const days = Math.round(
-    (Date.parse(active.endOn) - Date.parse(today)) / MS_PER_DAY,
-  );
-  const left =
-    days < 0 ? "έληξε" : days === 1 ? "σε 1 μέρα" : `σε ${days} μέρες`;
-  return {
-    label: "Συμφωνία",
-    text: `«${active.title}» λήγει ${fmtDate(active.endOn)} (${left})`,
-    tab: "agreements",
-  };
-};
-
 const ATHENS_TIME = new Intl.DateTimeFormat("el-GR", {
   timeZone: "Europe/Athens",
   hour: "2-digit",
@@ -144,53 +92,36 @@ const ATHENS_DATE = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Athens",
 });
 
-const nextFilmingLine = (nextFilming: string | null): SummaryLine | null => {
+export const nextFilmingText = (nextFilming: string | null): string | null => {
   if (nextFilming === null) return null;
   const at = new Date(nextFilming);
-  return {
-    label: "Επόμενο γύρισμα",
-    text: `${fmtDate(ATHENS_DATE.format(at))} ${ATHENS_TIME.format(at)}`,
-    tab: "productions",
-  };
+  return `${fmtDate(ATHENS_DATE.format(at))} ${ATHENS_TIME.format(at)}`;
 };
 
-export interface SummaryInput {
-  agreements: readonly AgreementRow[] | null;
-  ledger: B2Ledger | null;
-  opportunities: readonly Opportunity[];
-  nextFilming: string | null;
-  today: string;
-}
+// Μέσα στη Σελίδα Πελάτη το όνομά του περισσεύει: «Social media · Αρτοποιείο — Μάιος» → «Social media — Μάιος».
+export const withoutClientName = (title: string, clientName: string): string => {
+  const name = clientName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (name === "") return title;
+  const sep = "\\s*[·|,:–—-]\\s*";
+  const shorter = title
+    .replace(new RegExp(`${sep}${name}|${name}${sep}|${name}`, "u"), "")
+    .trim();
+  return shorter === "" ? title : shorter;
+};
 
-// Η πρώτη καρτέλα: με μια ματιά πώς πάει η σχέση. Μόνο γραμμές με πραγματική πηγή· η σελίδα κρατά όσες έχουν
-// καρτέλα που βλέπει ο Χρήστης.
-export const clientSummary = (input: SummaryInput): SummaryLine[] =>
-  [
-    risksLine(input.ledger, input.opportunities, input.today),
-    input.agreements === null
-      ? null
-      : agreementLine(input.agreements, input.today),
-    input.ledger === null
-      ? null
-      : {
-          label: "Υπόλοιπο",
-          text: fmtMoney(input.ledger.balance),
-          tab: "ledger" as const,
-        },
-    nextFilmingLine(input.nextFilming),
-  ].filter((line): line is SummaryLine => line !== null);
-
-// Η ενεργή Συμφωνία στην πλαϊνή στήλη, με ποσό όταν η βάση το έδωσε.
+// Η ενεργή Συμφωνία στο κουτάκι της κεφαλίδας, με ποσό όταν η βάση το έδωσε.
 export const activeAgreementText = (
   agreements: readonly AgreementRow[],
+  clientName = "",
 ): string | null => {
   const active = agreements.find((a) => a.state === "active");
   if (!active) return null;
+  const title = withoutClientName(active.title, clientName);
   const price =
     active.total === null
       ? ""
       : ` · ${fmtMoney(active.total)}${active.kind === "monthly" ? " / μήνα" : ""}`;
-  return `${active.title}${price}`;
+  return `${title}${price}`;
 };
 
 export const agreementTone = (

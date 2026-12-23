@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { ClientOverview, ClientRow, SalesCaps } from "../types";
 import { b1ColumnsOf, b1RowsOf } from "./b1-adapter";
 
+const TODAY = "2026-11-14";
+
 const caps = (overrides: Partial<SalesCaps> = {}): SalesCaps => ({
   userId: "me",
   canViewClients: true,
@@ -26,6 +28,8 @@ const client = (overrides: Partial<ClientRow> = {}): ClientRow => ({
   isPossibleDuplicate: false,
   afm: null,
   contactEmail: "",
+  contactName: "",
+  contactPhone: "",
   ...overrides,
 });
 
@@ -48,12 +52,17 @@ const overview = (overrides: Partial<ClientOverview> = {}): ClientOverview => ({
   nextFilming: "2026-11-10T08:00:00Z",
   balanceCents: 12_400,
   lastContact: "2026-10-30T10:00:00Z",
+  agreementEnds: null,
+  nextStep: null,
   ...overrides,
 });
 
 describe("b1RowsOf", () => {
   it("ενώνει τον Πελάτη με την εικόνα του από μία ανάγνωση, με το id", () => {
-    const [row] = b1RowsOf([client()], [overview()], caps());
+    const [row] = b1RowsOf([client()], [overview()], {
+      caps: caps(),
+      today: TODAY,
+    });
     expect(row).toMatchObject({
       href: "/app/clients/c-1",
       status: "Ενεργός",
@@ -63,7 +72,6 @@ describe("b1RowsOf", () => {
       lastContact: "2026-10-30T10:00:00Z",
       ownership: null,
       isTaken: false,
-      mergeHref: "/app/clients/duplicates",
     });
     expect(row.balance).toMatch(/^124/);
     expect(row.month?.meters).toEqual([
@@ -85,7 +93,7 @@ describe("b1RowsOf", () => {
         overview({ clientId: "b", status: "inactive" }),
         overview({ clientId: "c", status: "active" }),
       ],
-      caps(),
+      { caps: caps(), today: TODAY },
     );
     expect(rows.map((row) => row.status)).toEqual([
       "Υποψήφιος",
@@ -106,7 +114,7 @@ describe("b1RowsOf", () => {
           provisions: [],
         }),
       ],
-      caps(),
+      { caps: caps(), today: TODAY },
     );
     expect(row).toMatchObject({
       balance: null,
@@ -129,7 +137,7 @@ describe("b1RowsOf", () => {
         }),
       ],
       [],
-      caps({ manageScope: "mine" }),
+      { caps: caps({ manageScope: "mine" }), today: TODAY },
     );
     expect(rows.map((row) => row.ownership?.badge ?? null)).toEqual([
       null,
@@ -139,14 +147,6 @@ describe("b1RowsOf", () => {
     expect(rows.map((row) => row.isTaken)).toEqual([false, false, true]);
   });
 
-  it("το «Πιθανό διπλό» φαίνεται μόνο σε όποιον συγχωνεύει", () => {
-    const duplicate = client({ isPossibleDuplicate: true });
-    expect(b1RowsOf([duplicate], [], caps())[0].isPossibleDuplicate).toBe(true);
-    expect(
-      b1RowsOf([duplicate], [], caps({ canMerge: false }))[0]
-        .isPossibleDuplicate,
-    ).toBe(false);
-  });
 });
 
 describe("b1ColumnsOf", () => {
@@ -155,7 +155,7 @@ describe("b1ColumnsOf", () => {
     const rows = b1RowsOf(
       [client({ openOpportunities: null })],
       [overview({ balanceCents: null })],
-      readOnly,
+      { caps: readOnly, today: TODAY },
     );
     expect(b1ColumnsOf(rows, readOnly)).toEqual({
       showOwner: false,
@@ -163,5 +163,61 @@ describe("b1ColumnsOf", () => {
       showAgreements: true,
       showBalance: false,
     });
+  });
+});
+
+describe("Συμφωνία και Επόμενο βήμα στη γραμμή", () => {
+  const rowWith = (fields: Partial<ClientOverview>) =>
+    b1RowsOf([client()], [overview(fields)], { caps: caps(), today: TODAY })[0];
+
+  it("ενεργός: Πακέτο και ως πότε· «λήγει σύντομα» μέσα σε 30 μέρες", () => {
+    expect(rowWith({ agreementEnds: "2027-03-31" }).agreement).toEqual({
+      text: "Social B · έως 31/03/2027",
+      isEndingSoon: false,
+    });
+    expect(
+      rowWith({ agreementEnds: "2026-12-01" }).agreement?.isEndingSoon,
+    ).toBe(true);
+  });
+
+  it("χωρίς Πακέτο: πόσες Συμφωνίες, στον σωστό αριθμό", () => {
+    const text = (activeAgreements: number) =>
+      rowWith({ packageName: null, activeAgreements, agreementEnds: null })
+        .agreement?.text;
+    expect(text(1)).toBe("1 ενεργή Συμφωνία");
+    expect(text(2)).toBe("2 ενεργές Συμφωνίες");
+  });
+
+  it("ανενεργός: πότε έληξε· υποψήφιος: παύλα", () => {
+    expect(
+      rowWith({
+        status: "inactive",
+        activeAgreements: 0,
+        packageName: null,
+        agreementEnds: "2025-12-31",
+      }).agreement?.text,
+    ).toBe("έληξε 31/12/2025");
+    expect(
+      rowWith({ status: "candidate", activeAgreements: 0, packageName: null })
+        .agreement?.text,
+    ).toBe("—");
+  });
+
+  it("χωρίς δικαίωμα στις Συμφωνίες: καμία τιμή", () => {
+    expect(rowWith({ activeAgreements: null }).agreement).toBeNull();
+  });
+
+  it("το Επόμενο βήμα είναι εκπρόθεσμο μόνο πριν από σήμερα", () => {
+    expect(
+      rowWith({ nextStep: { text: "Τηλέφωνο", due: "2026-11-13" } }).nextStep,
+    ).toEqual({
+      text: "Τηλέφωνο",
+      due: "13/11/2026",
+      isLate: true,
+    });
+    expect(
+      rowWith({ nextStep: { text: "Τηλέφωνο", due: "2026-11-14" } }).nextStep
+        ?.isLate,
+    ).toBe(false);
   });
 });

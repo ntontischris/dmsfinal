@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-// Τα κομμάτια της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (money-lines.css): κλειστό κουτί με τίτλο και υπόδειξη,
-// και γραμμή με πλακίδιο, ετικέτα, όνομα, ποσό και γρήγορα κουμπιά.
+// Τα κομμάτια της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (money-lines.css): ενότητα με τίτλο, και γραμμή με πλακίδιο, ετικέτα, όνομα, ποσό και γρήγορα κουμπιά.
 
 export const initialsOf = (name: string): string =>
   name
@@ -12,35 +11,15 @@ export const initialsOf = (name: string): string =>
     .map((word) => word[0]?.toUpperCase() ?? "")
     .join("");
 
-export function Box(props: {
-  title: string;
-  hint: string;
-  id?: string;
-  isOpen?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section id={props.id} className="b2-box-wrap">
-      <details className="ml-box" open={props.isOpen}>
-        <summary>
-          <h2 className="ml-box-title">{props.title}</h2>
-          <small>{props.hint}</small>
-        </summary>
-        <div className="b2-box-body">{props.children}</div>
-      </details>
-    </section>
-  );
-}
-
-// Ενότητα μέσα σε κουτί (π.χ. «Ευκαιρίες» μέσα στις «Δουλειές»), με δικό της τίτλο και άγκυρα.
+// Ενότητα μέσα σε καρτέλα (π.χ. «Άνθρωποι» μέσα στα «Στοιχεία»). Χωρίς τίτλο όταν θα έλεγε ό,τι και η καρτέλα.
 export function Sub(props: {
   id?: string;
-  title: string;
+  title?: string;
   children: ReactNode;
 }) {
   return (
     <section id={props.id} className="b2-sub">
-      <h3 className="b2-sub-title">{props.title}</h3>
+      {props.title && <h3 className="b2-sub-title">{props.title}</h3>}
       {props.children}
     </section>
   );
@@ -60,6 +39,7 @@ export interface LineProps {
   isFaded?: boolean;
 }
 
+// Με href ανοίγει από οπουδήποτε πάνω της (b2-lines.css)· τα κουμπιά και το «?» κρατούν τη δική τους ενέργεια.
 export function Line(props: LineProps) {
   return (
     <li
@@ -105,6 +85,31 @@ export function Lines({
     <ul className="ml-list b2-lines" aria-label={label}>
       {children}
     </ul>
+  );
+}
+
+// Ό,τι έκλεισε ή πάλιωσε: μαζεμένο σε μία γραμμή, για να μη θέλει σκρολ. Χωρίς τίποτα τρέχον από πάνω, ανοιχτό.
+export function Fold({
+  label,
+  count,
+  isOpen = false,
+  children,
+}: {
+  label: string;
+  // Χωρίς πλήθος: μόνο ο τίτλος (π.χ. «Τι στάλθηκε», που φορτώνει μόνο του).
+  count?: number;
+  isOpen?: boolean;
+  children: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <details className="b2-fold" open={isOpen}>
+      <summary>
+        {label}{" "}
+        {count !== undefined && <span className="b2-tab-count">{count}</span>}
+      </summary>
+      {children}
+    </details>
   );
 }
 

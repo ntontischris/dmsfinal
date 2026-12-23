@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import type { B1Columns, B1Row } from "./b1-adapter";
 import type { B1Filters } from "./b1-filters";
 import { ClientLine, TakenLine } from "./b1-line";
@@ -48,8 +50,22 @@ export function ClientsSearch({
   );
 }
 
-// Οι Πελάτες ως γραμμές (όπως τα Τιμολόγια): ένας <table> για τις σειρές με κείμενο, κάθε <tr> μία γραμμή-κάρτα.
-// Κάθε παλιά στήλη ζει στη γραμμή: κατάσταση στην ετικέτα, τα υπόλοιπα στη μικρή γραμμή, το Υπόλοιπο δεξιά.
+// Το πλέγμα των στηλών, ίδιο για επικεφαλίδα και γραμμές· οι στήλες που δεν δικαιούσαι λείπουν από αυτό.
+const columnsStyle = (columns: B1Columns): CSSProperties =>
+  ({
+    "--b1-cols": [
+      "auto",
+      "minmax(11rem, 1.4fr)",
+      "minmax(9rem, 1fr)",
+      "6.5rem",
+      ...(columns.showAgreements ? ["minmax(10rem, 1.1fr)"] : []),
+      ...(columns.showOpportunities ? ["minmax(10rem, 1.2fr)"] : []),
+      ...(columns.showBalance ? ["6.5rem"] : []),
+    ].join(" "),
+  }) as CSSProperties;
+
+// Οι Πελάτες ως κατάλογος (όπως στο παλιό DMS): κάθε <tr> μία γραμμή-κάρτα με τις ίδιες στήλες, και ορατή επικεφαλίδα
+// από πάνω σε φαρδιά οθόνη. Οι στήλες Συμφωνία, Επόμενο βήμα και Χρωστά φαίνονται μόνο σε όποιον έχει το Δικαίωμα.
 export function ClientsTable({ rows, filters, ...columns }: ClientsTableProps) {
   if (rows.length === 0)
     return (
@@ -60,13 +76,18 @@ export function ClientsTable({ rows, filters, ...columns }: ClientsTableProps) {
       </p>
     );
   return (
-    <table className="ml-table ml-list b1-table">
+    <table className="ml-table ml-list b1-table" style={columnsStyle(columns)}>
       <thead>
-        <tr>
-          <th>Αρχικά</th>
+        <tr className="b1-head">
+          <th>
+            <span className="sr-only">Αρχικά</span>
+          </th>
           <th>Πελάτης</th>
-          <th>Υπόλοιπο</th>
-          <th>Ενέργειες</th>
+          <th>Επαφή</th>
+          <th>Κατάσταση</th>
+          {columns.showAgreements && <th>Συμφωνία</th>}
+          {columns.showOpportunities && <th>Επόμενο βήμα</th>}
+          {columns.showBalance && <th>Χρωστά</th>}
         </tr>
       </thead>
       <tbody>

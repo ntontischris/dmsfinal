@@ -5,11 +5,9 @@ import type { Step } from "@/spaces/kit/steps";
 import type { Opportunity } from "../types";
 import { relationshipSteps } from "./b2-adapter";
 import {
-  clientBoxesFor,
-  leadSentence,
-  moneySentence,
+  clientTabsFor,
+  currentTabOf,
   nextStepOf,
-  openBoxOf,
   stageOf,
   shownSteps,
 } from "./b2-page-model";
@@ -34,60 +32,6 @@ const opportunity = (overrides: Partial<Opportunity> = {}): Opportunity => ({
   closedAt: null,
   createdAt: "2026-10-01T10:00:00Z",
   ...overrides,
-});
-
-const ledger = (
-  overrides: Partial<{
-    balance: number;
-    overdue: number;
-    toInvoice: number | null;
-    hasEntries: boolean;
-  }> = {},
-) => ({
-  balance: 0,
-  overdue: 0,
-  toInvoice: null,
-  hasEntries: true,
-  ...overrides,
-});
-
-describe("leadSentence", () => {
-  it("should join every known fact into one sentence", () => {
-    expect(
-      leadSentence({
-        stage: "Πρόταση",
-        openCount: 3,
-        activeAgreement: null,
-        ledger: ledger(),
-      }),
-    ).toBe(
-      "Σε στάδιο «Πρόταση», με 3 ανοιχτές Ευκαιρίες, χωρίς ενεργή Συμφωνία και χωρίς υπόλοιπο.",
-    );
-  });
-
-  it("should name the active Agreement and a balance", () => {
-    expect(
-      leadSentence({
-        stage: "Συμφωνία",
-        openCount: 1,
-        activeAgreement: "Social B",
-        ledger: ledger({ balance: 120 }),
-      }),
-    ).toMatch(
-      /^Σε στάδιο «Συμφωνία», με 1 ανοιχτή Ευκαιρία, με ενεργή Συμφωνία «Social B» και με υπόλοιπο 120/,
-    );
-  });
-
-  it("should leave out what the viewer cannot see", () => {
-    expect(
-      leadSentence({
-        stage: "Υποψήφιος",
-        openCount: 0,
-        activeAgreement: undefined,
-        ledger: null,
-      }),
-    ).toBe("Σε στάδιο «Υποψήφιος» και χωρίς ανοιχτή Ευκαιρία.");
-  });
 });
 
 describe("nextStepOf", () => {
@@ -138,43 +82,6 @@ describe("nextStepOf", () => {
   });
 });
 
-describe("moneySentence", () => {
-  it("should say nothing when the ledger is not visible", () => {
-    expect(moneySentence(null)).toBeNull();
-  });
-
-  it("should say there is no movement yet", () => {
-    expect(moneySentence(ledger({ hasEntries: false }))).toBe(
-      "Καμία κίνηση στην Καρτέλα Πελάτη ακόμα.",
-    );
-  });
-
-  it("should never show a bare zero", () => {
-    expect(moneySentence(ledger())).toBe("Δεν χρωστά τίποτα.");
-  });
-
-  it("should name the overdue part and what waits for invoicing", () => {
-    const text = moneySentence(
-      ledger({ balance: 500, overdue: 200, toInvoice: 300 }),
-    );
-    expect(text).toMatch(/^Χρωστά 500/);
-    expect(text).toMatch(/από τα οποία 200.* ληξιπρόθεσμα\./);
-    expect(text).toMatch(/Περιμένουν τιμολόγηση 300/);
-  });
-
-  it("should say when nothing is overdue", () => {
-    expect(moneySentence(ledger({ balance: 500 }))).toMatch(
-      /, τίποτα ληξιπρόθεσμο\.$/,
-    );
-  });
-
-  it("should word a balance in the Client's favour", () => {
-    expect(moneySentence(ledger({ balance: -400 }))).toMatch(
-      /^Υπόλοιπο υπέρ του Πελάτη 400/,
-    );
-  });
-});
-
 describe("shownSteps", () => {
   it("should drop «Ανανέωση» and keep the current stage", () => {
     const steps = shownSteps(relationshipSteps([opportunity()], []));
@@ -203,59 +110,58 @@ describe("shownSteps", () => {
   });
 });
 
-describe("openBoxOf", () => {
-  const all = clientBoxesFor(
-    [
-      "details",
-      "users",
-      "opportunities",
-      "agreements",
-      "productions",
-      "chat",
-      "activities",
-      "dispatches",
-      "ledger",
-    ],
-    false,
-  );
+describe("currentTabOf", () => {
+  const all = clientTabsFor([
+    "details",
+    "users",
+    "opportunities",
+    "agreements",
+    "productions",
+    "chat",
+    "activities",
+    "dispatches",
+    "ledger",
+  ]);
 
-  it("should list the five boxes in order", () => {
-    expect(all).toEqual(["summary", "people", "work", "comms", "ledger"]);
+  it("should list the tabs of the old client page in order, with Edit last", () => {
+    expect(all).toEqual([
+      "overview",
+      "productions",
+      "invoices",
+      "agreements",
+      "activity",
+      "details",
+    ]);
   });
 
   it.each([
-    ["details", "summary"],
-    ["overview", "summary"],
-    ["users", "people"],
-    ["opportunities", "work"],
-    ["agreements", "work"],
-    ["productions", "work"],
-    ["sales", "work"],
-    ["finance", "ledger"],
-    ["ledger", "ledger"],
-    ["chat", "comms"],
-    ["activities", "comms"],
-    ["dispatches", "comms"],
-    ["people", "people"],
-  ])("should open the box of ?tab=%s (%s)", (tab, box) => {
-    expect(openBoxOf(tab, all)).toBe(box);
+    ["overview", "overview"],
+    ["summary", "overview"],
+    ["opportunities", "overview"],
+    ["details", "details"],
+    ["edit", "details"],
+    ["users", "details"],
+    ["productions", "productions"],
+    ["projects", "productions"],
+    ["invoices", "invoices"],
+    ["ledger", "invoices"],
+    ["finance", "invoices"],
+    ["agreements", "agreements"],
+    ["contracts", "agreements"],
+    ["activity", "activity"],
+    ["chat", "activity"],
+    ["activities", "activity"],
+    ["dispatches", "activity"],
+  ])("should open the tab of ?tab=%s (%s)", (param, tab) => {
+    expect(currentTabOf(param, all)).toBe(tab);
   });
 
-  it("should open no box for a missing, unknown or hidden tab", () => {
-    expect(openBoxOf(undefined, all)).toBeNull();
-    expect(openBoxOf("nope", all)).toBeNull();
-    const granted = clientBoxesFor(
-      ["details", "opportunities", "agreements"],
-      false,
-    );
-    expect(granted).toEqual(["summary", "work"]);
-    expect(openBoxOf("ledger", granted)).toBeNull();
-    expect(openBoxOf("agreements", granted)).toBe("work");
-  });
-
-  it("should show the people box for GDPR alone", () => {
-    expect(clientBoxesFor(["details", "opportunities"], true)).toContain(
-      "people",
-    );
+  it("should fall back to the overview for a missing, unknown or hidden tab", () => {
+    expect(currentTabOf(undefined, all)).toBe("overview");
+    expect(currentTabOf("nope", all)).toBe("overview");
+    const granted = clientTabsFor(["details", "opportunities", "agreements"]);
+    expect(granted).toEqual(["overview", "agreements", "details"]);
+    expect(currentTabOf("ledger", granted)).toBe("overview");
+    expect(currentTabOf("agreements", granted)).toBe("agreements");
   });
 });

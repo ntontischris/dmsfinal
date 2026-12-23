@@ -18,8 +18,7 @@ import { getClient, getClientCard } from "../queries-clients";
 import type { ClientDetail, ClientRow, SalesCaps } from "../types";
 import { AccessRequest } from "./access-request";
 import { allowedTabs, type B2TabRights } from "./b2-adapter";
-import { AttentionPanel, ClientNotices } from "./b2-briefing";
-import { ClientBoxes } from "./b2-boxes";
+import { ClientNotices } from "./b2-briefing";
 import {
   deriveClientPage,
   type ClientPageCtx,
@@ -27,7 +26,8 @@ import {
 } from "./b2-context";
 import { ClientHero } from "./b2-header";
 import { loadClient } from "./b2-load";
-import { clientBoxesFor, openBoxOf } from "./b2-page-model";
+import { clientTabsFor, currentTabOf } from "./b2-page-model";
+import { ClientTabs } from "./b2-tabs";
 
 import "../../finance/spaces/money-lines.css";
 import "./b2.css";
@@ -136,28 +136,26 @@ async function ClientView(props: ClientViewProps) {
     isReadOnly: !caps.canManage,
     data,
     allowed,
-    boxes: clientBoxesFor(allowed, isOwner(viewer)),
+    tabs: clientTabsFor(allowed),
     today: athensToday(),
     grantedVia: isGranted
       ? data.opportunities.find((o) => o.managerId === caps.userId)
       : undefined,
   };
   const ctx: ClientPageCtx = { ...input, d: deriveClientPage(input) };
-  const open = openBoxOf(props.tab, ctx.boxes);
+  const current = currentTabOf(props.tab, ctx.tabs);
   return (
     <Frame>
-      <div className="b2">
+      <ClientTabs ctx={ctx} current={current}>
         <ClientHero ctx={ctx} />
         <ClientNotices ctx={ctx} />
-        <AttentionPanel ctx={ctx} />
-        <ClientBoxes ctx={ctx} open={open} />
-      </div>
+      </ClientTabs>
     </Frame>
   );
 }
 
-// B2 Σελίδα Πελάτη: κεφαλίδα με το Επόμενο βήμα, «Χρειάζεται προσοχή» πάντα ορατό και πέντε κλειστά κουτιά (Σύνοψη,
-// Άνθρωποι, Δουλειές, Επικοινωνία, Καρτέλα). Η πρόσβαση αποφασίζεται στη βάση, όπως στη σημερινή σελίδα.
+// B2 Σελίδα Πελάτη: κεφαλίδα με τέσσερα κουτάκια (Επόμενο βήμα, Συμφωνία, Χρωστά, γύρισμα) και επτά καρτέλες (Επισκόπηση,
+// Ευκαιρίες, Συμφωνίες, Παραγωγές, Χρήματα, Επικοινωνία, Στοιχεία). Η πρόσβαση αποφασίζεται στη βάση, όπως στη σημερινή σελίδα.
 export async function SpacesClient({
   clientId,
   tab,

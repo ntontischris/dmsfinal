@@ -6,7 +6,8 @@ import type { Opportunity } from "../types";
 import {
   activeAgreementText,
   allowedTabs,
-  clientSummary,
+  nextFilmingText,
+  withoutClientName,
   opportunityRows,
   relationshipSteps,
   type B2TabRights,
@@ -125,36 +126,25 @@ describe("relationshipSteps", () => {
   });
 });
 
-describe("clientSummary", () => {
-  it("should list risks first, then agreement end, balance and next filming", () => {
-    const lines = clientSummary({
-      agreements: [agreement()],
-      ledger: { balance: 500, overdue: 200, toInvoice: 0 },
-      opportunities: [opportunity({ nextStepDue: "2026-10-20" })],
-      nextFilming: "2026-11-05T08:30:00Z",
-      today: "2026-11-02",
-    });
-    expect(lines.map((line) => line.label)).toEqual([
-      "Χρειάζεται προσοχή",
-      "Συμφωνία",
-      "Υπόλοιπο",
-      "Επόμενο γύρισμα",
-    ]);
-    expect(lines[0]?.tab).toBe("opportunities");
-    expect(lines[1]?.text).toBe("«Social B» λήγει 31/12/2026 (σε 59 μέρες)");
-    expect(lines[3]?.text).toBe("05/11/2026 10:30");
-  });
-
-  it("should be empty when nothing is going on", () => {
+describe("withoutClientName", () => {
+  it("should drop the client name and its separator from a title", () => {
     expect(
-      clientSummary({
-        agreements: [],
-        ledger: null,
-        opportunities: [],
-        nextFilming: null,
-        today: "2026-11-02",
-      }),
-    ).toEqual([]);
+      withoutClientName(
+        "Social media · Αρτοποιείο Μελίσσι — Ιανουάριος 2027",
+        "Αρτοποιείο Μελίσσι",
+      ),
+    ).toBe("Social media — Ιανουάριος 2027");
+    expect(withoutClientName("Κ+Σ (x2) · Μάιος", "Κ+Σ (x2)")).toBe("Μάιος");
+    expect(withoutClientName("Αρτοποιείο Μελίσσι", "Αρτοποιείο Μελίσσι")).toBe(
+      "Αρτοποιείο Μελίσσι",
+    );
+  });
+});
+
+describe("nextFilmingText", () => {
+  it("should show the filming in Athens time", () => {
+    expect(nextFilmingText("2026-11-05T08:30:00Z")).toBe("05/11/2026 10:30");
+    expect(nextFilmingText(null)).toBeNull();
   });
 });
 

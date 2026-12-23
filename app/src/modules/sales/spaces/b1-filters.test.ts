@@ -76,17 +76,13 @@ describe("applyB1Filters", () => {
 });
 
 describe("b1FilterGroups", () => {
-  it("η Κατάσταση έχει κάθε κατάσταση με το πλήθος της", () => {
-    const [status] = b1FilterGroups(ROWS, "", NONE).filters;
-    expect(status?.options.map((o) => `${o.label} ${o.count}`)).toEqual([
-      "Υποψήφιος 1",
-      "Ενεργός 2",
-      "Ανενεργός 0",
-    ]);
-    expect(status?.all?.isCurrent).toBe(true);
+  it("η Κατάσταση δεν είναι φίλτρο (είναι οι καρτέλες): μένουν «Χωρίς γύρισμα» και Πακέτο", () => {
+    const groups = b1FilterGroups(ROWS, "", NONE).filters;
+    expect(groups.map((g) => g.label)).not.toContain("Κατάσταση");
+    expect(groups).toHaveLength(2);
   });
   it("το Πακέτο δείχνει κάθε Πακέτο της λίστας και «Χωρίς Πακέτο»", () => {
-    const pkg = b1FilterGroups(ROWS, "", NONE).filters[2];
+    const pkg = b1FilterGroups(ROWS, "", NONE).filters[1];
     expect(pkg?.label).toBe("Πακέτο");
     expect(pkg?.options.map((o) => `${o.label} ${o.count}`)).toEqual([
       "Podcast B 1",
@@ -96,15 +92,14 @@ describe("b1FilterGroups", () => {
   });
   it("χωρίς Συμφωνίες στη λίστα (δεν τις βλέπει) δεν υπάρχει φίλτρο Πακέτου", () => {
     const hidden = ROWS.map((r) => ({ ...r, activeAgreements: null }) as B1Row);
-    expect(b1FilterGroups(hidden, "", NONE).filters).toHaveLength(2);
+    expect(b1FilterGroups(hidden, "", NONE).filters).toHaveLength(1);
   });
-  it("το πλήθος λογαριάζει τα άλλα φίλτρα που ισχύουν", () => {
-    const [status, noShoot] = b1FilterGroups(ROWS, "", {
+  it("ο καθαρισμός φίλτρων κρατά την καρτέλα που είσαι", () => {
+    const { clearHref } = b1FilterGroups(ROWS, "", {
       ...NONE,
+      status: "active",
       isNoShoot: true,
-    }).filters;
-    expect(status?.options.find((o) => o.label === "Ενεργός")?.count).toBe(1);
-    expect(noShoot?.options[0]?.isCurrent).toBe(true);
-    expect(noShoot?.all?.href).toBe("/app/clients");
+    });
+    expect(clearHref).toBe(b1Href("", { ...NONE, status: "active" }));
   });
 });

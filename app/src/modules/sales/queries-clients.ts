@@ -35,6 +35,8 @@ const clientRowSchema = z.array(
     is_possible_duplicate: z.boolean(),
     afm: z.string().nullish(),
     contact_email: z.string().nullish(),
+    contact_name: z.string().nullish(),
+    contact_phone: z.string().nullish(),
   }),
 );
 
@@ -50,6 +52,8 @@ const parseClientRows = (data: unknown): ClientRow[] =>
     isPossibleDuplicate: row.is_possible_duplicate,
     afm: row.afm ?? null,
     contactEmail: row.contact_email ?? "",
+    contactName: row.contact_name ?? "",
+    contactPhone: row.contact_phone ?? "",
   }));
 
 const clientDetailSchema = z.object({

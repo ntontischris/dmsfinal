@@ -1,5 +1,5 @@
 import { listAgreements, type AgreementRow } from "@/modules/agreements";
-import { getInvoices, getLedger } from "@/modules/finance";
+import { getLedger } from "@/modules/finance";
 
 import { getActivityLookups, listSalesLists } from "../queries-lists";
 import {
@@ -37,13 +37,6 @@ type LedgerData = Extract<
 >["data"];
 export type LedgerEntry = LedgerData["entries"][number];
 
-export interface OverdueInvoice {
-  id: string;
-  number: string;
-  remaining: number;
-  dueDate: string | null;
-}
-
 export interface Loaded {
   opportunities: Opportunity[];
   agreements: AgreementRow[] | null;
@@ -51,8 +44,6 @@ export interface Loaded {
   ledgerEntries: LedgerEntry[];
   // false = ο πωλητής βλέπει μόνο την Καρτέλα του δικού του Πελάτη (d11), όχι τις σελίδες των Οικονομικών.
   ledgerFull: boolean;
-  // null = δεν υπάρχουν ληξιπρόθεσμα, δεν τα βλέπει ή δεν φόρτωσαν.
-  overdueInvoices: OverdueInvoice[] | null;
   nextFilming: string | null;
   lists: SalesLists | null;
   assignable: Awaited<ReturnType<typeof listAssignableUsers>> | null;
@@ -83,24 +74,6 @@ const ledgerOf = (data: LedgerData) => ({
   toInvoice: data.toInvoice?.amount ?? null,
   hasEntries: data.entries.length > 0,
 });
-
-// Τα ληξιπρόθεσμα Τιμολόγια με αριθμό: μόνο όταν η Καρτέλα λέει ότι υπάρχουν.
-async function loadOverdue(
-  clientId: string,
-  overdue: number,
-): Promise<OverdueInvoice[] | null> {
-  if (overdue <= 0) return null;
-  const invoices = await getInvoices("overdue");
-  if (!invoices.ok) return null;
-  return invoices.data.items
-    .filter((item) => item.clientId === clientId)
-    .map((item) => ({
-      id: item.id,
-      number: item.number,
-      remaining: item.remaining,
-      dueDate: item.dueDate,
-    }));
-}
 
 async function loadActivities(
   clientId: string,
@@ -158,10 +131,6 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
     ledger: ledger?.ok ? ledgerOf(ledger.data) : null,
     ledgerEntries: ledger?.ok ? ledger.data.entries : [],
     ledgerFull: input.isLedgerFull,
-    overdueInvoices:
-      ledger?.ok && input.isLedgerFull
-        ? await loadOverdue(client.id, ledger.data.overdue)
-      : null,
     nextFilming: overview?.nextFilming ?? null,
     lists: lists.ok ? lists.data : null,
     assignable,

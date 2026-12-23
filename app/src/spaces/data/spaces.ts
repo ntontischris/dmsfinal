@@ -373,6 +373,9 @@ const visibleCodes = (
 // Σελίδες εκτός μενού που ζουν στα «Εργαλεία» ενός Χώρου (η Εξαγωγή δεν έχει άλλο σύνδεσμο).
 const SHELF_PAGES: readonly string[] = ["M2"];
 
+// Ουρές χωρίς φίλτρο-χάπι κάτω από τον γονιό τους: τα «Πιθανά διπλά» ανοίγουν από το «⋯» της Σελίδας Πελάτη.
+export const QUIET_QUEUES: readonly string[] = ["B6"];
+
 const isPlacedElsewhere = (code: string, tabs: readonly string[]): boolean =>
   (TOOL_CODES as readonly string[]).includes(code) ||
   (PROFILE_CODES as readonly string[]).includes(code) ||
@@ -392,7 +395,7 @@ const viewOf = (space: Space, allows: Allows): SpaceView => {
     shownTabs.map((tab) => [
       tab,
       members
-        .filter((code) => QUEUES[code] === tab)
+        .filter((code) => QUEUES[code] === tab && !QUIET_QUEUES.includes(code))
         .map((code) => linkOf(code, allows)),
     ]),
   );

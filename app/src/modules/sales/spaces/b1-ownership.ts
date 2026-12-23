@@ -8,7 +8,7 @@ export interface OwnershipLabel {
   note: string;
 }
 
-// Η πρόσβαση ζητιέται από το «Νέος Πελάτης / Ευκαιρία» (Αίτημα πρόσβασης), όχι από τη σελίδα του Πελάτη.
+// Η πρόσβαση ζητιέται από το «+ Νέος πελάτης» › Υπάρχων πελάτης (Αίτημα πρόσβασης), όχι από τη σελίδα του Πελάτη.
 export const ownershipOf = (access: ListAccess, ownerName: string | null): OwnershipLabel | null => {
   if (access === "owner") return null;
   if (access === "granted")
@@ -19,10 +19,10 @@ export const ownershipOf = (access: ListAccess, ownerName: string | null): Owner
   if (!ownerName)
     return {
       badge: "Χωρίς Υπεύθυνο",
-      note: "Ζήτα πρόσβαση από το «Νέος Πελάτης / Ευκαιρία»",
+      note: "Ζήτα πρόσβαση από το «+ Νέος πελάτης» › Υπάρχων πελάτης",
     };
   return {
     badge: "Ανήκει σε άλλον πωλητή",
-    note: `Υπεύθυνος: ${ownerName} · ζήτα πρόσβαση από το «Νέος Πελάτης / Ευκαιρία»`,
+    note: `Υπεύθυνος: ${ownerName} · ζήτα πρόσβαση από το «+ Νέος πελάτης» › Υπάρχων πελάτης`,
   };
 };

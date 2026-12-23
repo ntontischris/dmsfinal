@@ -145,31 +145,20 @@ const packageGroup = ({
   };
 };
 
+// Η Κατάσταση δεν είναι εδώ: είναι οι καρτέλες πάνω από τη λίστα (b1-status-tabs). Το «Καθαρισμός» την κρατά.
 export const b1FilterGroups = (
   rows: readonly B1Row[],
   query: string,
   filters: B1Filters,
 ) => {
-  const status: FilterGroup = {
-    label: "Κατάσταση",
-    all: {
-      label: "όλες",
-      href: b1Href(query, { ...filters, status: null }),
-      isCurrent: filters.status === null,
-    },
-    options: STATUSES.map((code) => ({
-      label: STATUS_LABELS[code],
-      href: b1Href(query, { ...filters, status: code }),
-      isCurrent: filters.status === code,
-      count: countWith(rows, filters, { status: code }),
-    })),
-  };
   const input = { rows, query, filters };
   const pkg = packageGroup(input);
   return {
-    filters: pkg
-      ? [status, noShootGroup(input), pkg]
-      : [status, noShootGroup(input)],
-    clearHref: b1Href(query, { status: null, isNoShoot: false, pkg: null }),
+    filters: pkg ? [noShootGroup(input), pkg] : [noShootGroup(input)],
+    clearHref: b1Href(query, {
+      status: filters.status,
+      isNoShoot: false,
+      pkg: null,
+    }),
   };
 };

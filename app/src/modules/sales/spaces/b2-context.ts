@@ -1,27 +1,21 @@
 import { agreementCaps } from "@/modules/agreements";
 import { isOwner, type Viewer } from "@/modules/access";
 import type { ClientSendsFilter } from "@/modules/notifications";
-import type { Step } from "@/spaces/kit/steps";
 
 import type { ClientDetail, ClientRow, Opportunity, SalesCaps } from "../types";
 import {
-  ATTENTION_LABEL,
-  activeAgreementText,
-  clientSummary,
+  nextFilmingText,
   opportunityRows,
   relationshipSteps,
   type B2OpportunityRow,
   type B2Tab,
-  type SummaryLine,
 } from "./b2-adapter";
 import type { Loaded } from "./b2-load";
 import {
-  leadSentence,
-  moneySentence,
   nextStepOf,
   stageOf,
   shownSteps,
-  type ClientBox,
+  type ClientTab,
   type NextStep,
 } from "./b2-page-model";
 
@@ -36,7 +30,7 @@ export interface ClientPageInput {
   isReadOnly: boolean;
   data: Loaded;
   allowed: readonly B2Tab[];
-  boxes: readonly ClientBox[];
+  tabs: readonly ClientTab[];
   today: string;
   sendsFilter: ClientSendsFilter;
   // Πρόσβαση μέσω δικής του Ευκαιρίας σε Πελάτη άλλου πωλητή.
@@ -44,15 +38,9 @@ export interface ClientPageInput {
 }
 
 export interface ClientDerived {
-  steps: Step[];
   stage: string;
-  lead: string;
-  attention: SummaryLine | undefined;
-  agreementEnd: SummaryLine | undefined;
-  filming: SummaryLine | undefined;
+  filming: string | null;
   next: NextStep | null;
-  money: string | null;
-  activeAgreement: string | null;
   rows: B2OpportunityRow[];
   openRows: B2OpportunityRow[];
   // Οι ανοιχτές Ευκαιρίες στις οποίες γράφει Δραστηριότητα ο Χρήστης.
@@ -66,22 +54,6 @@ const labelsOf = (
   items: readonly { id: string; label: string }[],
 ): Record<string, string> =>
   Object.fromEntries(items.map((item) => [item.id, item.label]));
-
-const findLine = (lines: readonly SummaryLine[], label: string) =>
-  lines.find((line) => line.label === label);
-
-function summaryLines(p: ClientPageInput): SummaryLine[] {
-  const { data, caps } = p;
-  return clientSummary({
-    agreements: data.agreements,
-    ledger: data.ledger,
-    opportunities: data.opportunities.filter(
-      (o) => caps.manageScope !== "mine" || o.managerId === caps.userId,
-    ),
-    nextFilming: data.nextFilming,
-    today: p.today,
-  }).filter((line) => p.allowed.includes(line.tab));
-}
 
 const rowsOf = (p: ClientPageInput): B2OpportunityRow[] =>
   opportunityRows({
@@ -103,29 +75,12 @@ export function deriveClientPage(p: ClientPageInput): ClientDerived {
     ),
   );
   const stage = stageOf(steps);
-  const lines = summaryLines(p);
   const open = data.opportunities.filter((o) => o.outcome === "open");
   const rows = rowsOf(p);
   return {
-    steps,
     stage,
-    lead: leadSentence({
-      stage,
-      openCount: open.length,
-      activeAgreement:
-        data.agreements === null
-          ? undefined
-          : (data.agreements.find((a) => a.state === "active")?.title ?? null),
-      ledger: data.ledger,
-    }),
-    attention: findLine(lines, ATTENTION_LABEL),
-    agreementEnd: findLine(lines, "Συμφωνία"),
-    filming: findLine(lines, "Επόμενο γύρισμα"),
+    filming: nextFilmingText(data.nextFilming),
     next: nextStepOf(data.opportunities, p.today),
-    money: p.allowed.includes("ledger") ? moneySentence(data.ledger) : null,
-    activeAgreement: data.agreements
-      ? activeAgreementText(data.agreements)
-      : null,
     rows,
     openRows: rows.filter((row) => open.some((o) => o.id === row.id)),
     logOpportunities: open

@@ -5,6 +5,7 @@ import { codeOfPath } from "@/spaces/data/screens";
 import {
   landingOf,
   mobileBar,
+  QUIET_QUEUES,
   screenCodeOf,
   spaceOf,
   spacesModel,
@@ -54,7 +55,11 @@ describe("spacesModel: τίποτα δεν χάνεται", () => {
     ["πελάτης με όλα τα Δικαιώματα", fullClient],
   ])("%s: κάθε ορατή οθόνη του μενού φαίνεται κάπου, μία φορά", (_, allows) => {
     const placed = placedHrefs(spacesModel(allows));
-    for (const href of new Set(navItems(allows).map((item) => item.href)))
+    // Οι «ήσυχες» ουρές (Πιθανά διπλά) ανοίγουν από τη Σελίδα Πελάτη, όχι από το μενού.
+    const shown = navItems(allows).filter(
+      (item) => !QUIET_QUEUES.includes(item.code),
+    );
+    for (const href of new Set(shown.map((item) => item.href)))
       expect(placed.filter((other) => other === href), href).toHaveLength(1);
   });
 });
@@ -115,7 +120,7 @@ describe("spacesModel: το μενού από τα Δικαιώματα", () => 
 
   it("οι ουρές φαίνονται ως φίλτρα κάτω από τη λίστα-γονιό τους", () => {
     const model = spacesModel(fullTeam);
-    expect(space(model, "clients")?.queues.B1?.map((link) => link.code)).toEqual(["B6"]);
+    expect(space(model, "clients")?.queues.B1?.map((link) => link.code)).toEqual([]);
     expect(space(model, "sales")?.queues.B3?.map((link) => link.code)).toEqual(["B5"]);
     expect(space(model, "agreements")?.queues.D1?.map((link) => link.code)).toEqual(["D4"]);
   });
