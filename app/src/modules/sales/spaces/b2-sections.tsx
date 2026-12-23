@@ -1,19 +1,23 @@
-import Link from "next/link";
-
 import { toAgreementRowView, type AgreementRow } from "@/modules/agreements";
 import { hrefOf } from "@/spaces/data/screens";
-import { Badge } from "@/spaces/screens/shared";
+import { Badge, fmtDate } from "@/spaces/screens/shared";
 
 import {
   agreementTone,
   priceText,
   withoutClientName,
-  type B2OpportunityRow,
 } from "./b2-adapter";
-import { BoxLinks, Fold, Line, Lines, initialsOf } from "./b2-box";
+import { Fold, Line, Lines, initialsOf } from "./b2-box";
 
 // Τα περιεχόμενα των κουτιών της Σελίδας Πελάτη ως γραμμές «Χρημάτων» (ml-line): πλακίδιο, κατάσταση ως ετικέτα,
 // όνομα με σύνδεσμο, αχνές λεπτομέρειες, ποσό και γρήγορα κουμπιά. Τα δεδομένα είναι τα ίδια με πριν.
+
+// Η ψηφιακή υπογραφή του Πελάτη (όνομα και μέρα), ή ότι η πρόταση περιμένει ακόμα.
+const signatureText = (agreement: AgreementRow): string | null => {
+  if (agreement.signedAt)
+    return `Υπογράφηκε ψηφιακά${agreement.signatoryName ? ` από ${agreement.signatoryName}` : ""}, ${fmtDate(agreement.signedAt)}`;
+  return agreement.state === "proposal" ? "Περιμένει υπογραφή" : null;
+};
 
 function AgreementLine({
   agreement,
@@ -32,13 +36,20 @@ function AgreementLine({
       }
       title={title}
       href={hrefOf("D2", { id: agreement.id })}
-      sub={[view.kindLabel, view.timeText, view.discountNote]
+      sub={[signatureText(agreement), view.kindLabel, view.timeText, view.discountNote]
         .filter(Boolean)
         .join(" · ")}
       amount={
         priceText(agreement) ?? (
           <small>Ποσά: μόνο στις δικές σου Συμφωνίες.</small>
         )
+      }
+      quick={
+        agreement.signedAt && agreement.total !== null ? (
+          <a href={`/app/agreements/${agreement.id}/pdf`}>
+            PDF
+          </a>
+        ) : undefined
       }
     />
   );
@@ -86,38 +97,6 @@ export function AgreementLines({
   );
 }
 
-export function OpportunityLines({
-  rows,
-}: {
-  rows: readonly B2OpportunityRow[];
-}) {
-  return (
-    <Lines label="Ευκαιρίες">
-      {rows.map((row) => (
-        <Line
-          key={row.id}
-          mark={initialsOf(row.title)}
-          isUrgent={row.isForgotten}
-          tag={
-            <>
-              <Badge tone={row.tone}>{row.badge}</Badge>
-              {row.isForgotten && <Badge tone="attention">Ξεχασμένη</Badge>}
-            </>
-          }
-          title={row.title}
-          href={row.href}
-          sub={row.sub}
-          quick={
-            row.proposal ? (
-              <Link href={row.proposal.href}>{row.proposal.label}</Link>
-            ) : undefined
-          }
-        />
-      ))}
-    </Lines>
-  );
-}
-
 export interface B2ProductionRow {
   id: string;
   title: string;
@@ -148,13 +127,5 @@ export function ProductionLines({
         />
       ))}
     </Lines>
-  );
-}
-
-export function ChatLink({ clientId }: { clientId: string }) {
-  return (
-    <BoxLinks>
-      <Link href={hrefOf("J2", { id: clientId })}>Άνοιγμα της Συνομιλίας</Link>
-    </BoxLinks>
   );
 }

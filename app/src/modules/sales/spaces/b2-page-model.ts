@@ -1,4 +1,4 @@
-// B2 Σελίδα Πελάτη: καθαρές συναρτήσεις για την κεφαλίδα (στάδιο, Επόμενο βήμα) και για τις πέντε καρτέλες, με τις διευθύνσεις ?tab= να ανοίγουν τη σωστή.
+// B2 Σελίδα Πελάτη: καθαρές συναρτήσεις για την κεφαλίδα (στάδιο, Επόμενο βήμα) και για τις καρτέλες, με τις διευθύνσεις ?tab= να ανοίγουν τη σωστή.
 
 import type { Step } from "@/spaces/kit/steps";
 import { fmtDate } from "@/spaces/screens/shared";
@@ -6,54 +6,69 @@ import { fmtDate } from "@/spaces/screens/shared";
 import type { Opportunity } from "../types";
 import type { B2Tab } from "./b2-adapter";
 
-// Οι πέντε καρτέλες της σελίδας, στη σειρά τους. «Σήμερα» (overview): ό,τι θέλει προσοχή, κινήσεις, υπενθυμίσεις,
-// συνομιλία. «Πωλήσεις»: Ευκαιρίες και Συμφωνίες μαζί (η ίδια ιστορία πώλησης).
-export type ClientTab = "overview" | "sales" | "productions" | "money" | "details";
+// Οι καρτέλες της σελίδας, όπως στο παλιό DMS: μία ανά είδος. Η «Επεξεργασία» δεν φαίνεται στη σειρά· την ανοίγει
+// το κουμπί της κεφαλίδας.
+export type ClientTab =
+  | "overview"
+  | "productions"
+  | "invoices"
+  | "agreements"
+  | "activity"
+  | "details";
 
 export const CLIENT_TAB_LABELS: Readonly<Record<ClientTab, string>> = {
-  overview: "Σήμερα",
-  sales: "Πωλήσεις",
+  overview: "Επισκόπηση",
   productions: "Παραγωγές",
-  money: "Χρήματα",
-  details: "Στοιχεία",
+  invoices: "Τιμολόγια",
+  agreements: "Συμφωνίες",
+  activity: "Δραστηριότητα",
+  details: "Επεξεργασία",
 };
 
-// Οι διευθύνσεις ?tab= (οι παλιές καρτέλες, τα ονόματα των παλιών κουτιών και των νέων καρτελών) ανοίγουν τη σωστή.
+export const HIDDEN_TABS: readonly ClientTab[] = ["details"];
+
+// Οι διευθύνσεις ?tab= (και των παλιότερων καρτελών) ανοίγουν τη σωστή.
 export const TAB_OF_PARAM: Readonly<Record<string, ClientTab>> = {
   overview: "overview",
   summary: "overview",
-  opportunities: "sales",
-  sales: "sales",
-  work: "sales",
-  agreements: "sales",
+  opportunities: "overview",
+  sales: "overview",
+  work: "overview",
   productions: "productions",
-  money: "money",
-  ledger: "money",
-  finance: "money",
-  comms: "overview",
-  chat: "overview",
-  activities: "overview",
-  dispatches: "overview",
+  projects: "productions",
+  invoices: "invoices",
+  money: "invoices",
+  ledger: "invoices",
+  finance: "invoices",
+  agreements: "agreements",
+  contracts: "agreements",
+  activity: "activity",
+  activities: "activity",
+  comms: "activity",
+  dispatches: "activity",
+  chat: "activity",
   details: "details",
+  edit: "details",
   users: "details",
   people: "details",
 };
 
-// Ποιες καρτέλες βλέπει ο Χρήστης, από τις ενότητες που δικαιούται. Σήμερα, Πωλήσεις και Στοιχεία πάντα.
+// Ποιες καρτέλες βλέπει ο Χρήστης, από τις ενότητες που δικαιούται. Επισκόπηση και Επεξεργασία πάντα.
 export const clientTabsFor = (allowed: readonly B2Tab[]): ClientTab[] =>
   (
     [
       ["overview", true],
-      ["sales", true],
       ["productions", allowed.includes("productions")],
-      ["money", allowed.includes("ledger")],
+      ["invoices", allowed.includes("ledger")],
+      ["agreements", allowed.includes("agreements")],
+      ["activity", allowed.includes("activities") || allowed.includes("dispatches")],
       ["details", true],
     ] as const
   )
     .filter(([, isOn]) => isOn)
     .map(([tab]) => tab);
 
-// Η καρτέλα που ανοίγει από το ?tab=· το «Σήμερα» όταν δεν υπάρχει, είναι άγνωστη ή δεν επιτρέπεται.
+// Η καρτέλα που ανοίγει από το ?tab=· η Επισκόπηση όταν δεν υπάρχει, είναι άγνωστη ή δεν επιτρέπεται.
 export const currentTabOf = (
   value: string | undefined,
   tabs: readonly ClientTab[],

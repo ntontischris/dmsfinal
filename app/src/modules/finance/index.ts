@@ -18,12 +18,17 @@ export {
 } from "./billables-labels";
 export type { ReadResult } from "./read";
 export type { BillablesView } from "./billables-view-schema";
-export { INVOICES_TITLE, INVOICE_NEW_TITLE } from "./invoices-labels";
+export {
+  INVOICES_TITLE,
+  INVOICE_NEW_TITLE,
+  STATUS_LABELS as INVOICE_STATUS_LABELS,
+} from "./invoices-labels";
 export { parseInvoiceFilter } from "./invoices-helpers";
 export { getInvoicePdfLink, getInvoices } from "./invoices-queries";
 export type {
   InvoiceContext,
   InvoiceFilter,
+  InvoiceItem,
   InvoicesView,
 } from "./invoices-view-schema";
 export { athensToday } from "./money";

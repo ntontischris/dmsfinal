@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { can } from "@/modules/access";
 import { SpacesHistoryLink } from "@/modules/audit";
@@ -7,15 +8,14 @@ import { Badge } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
 import { initialsOf } from "./b2-box";
-import { factsInputOf, type ClientPageCtx } from "./b2-context";
+import type { ClientPageCtx } from "./b2-context";
 import { ClientDelete } from "./b2-delete";
-import { headerFacts } from "./b2-facts";
-import { ClientNewOpportunity } from "./b2-new-opportunity";
-import { NoteToggle } from "./b2-note";
+import { PortalStatus } from "./b2-portal";
 import { ClientTransfer } from "./b2-transfer";
 
 // Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): όνομα, στάδιο (μικρή ετικέτα, αλλάζει μόνο του),
-// Πόλη και Υπεύθυνος, και από κάτω η γραμμή σύνοψης· δεξιά «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
+// Πόλη, Υπεύθυνος και το portal (ενεργός, προσκλήθηκε ή το κουμπί της πρόσκλησης)· δεξιά «Συνομιλία»,
+// «Επεξεργασία» και «⋯» (Μεταβίβαση,
 // Συγχώνευση διπλών, Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
 
 function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
@@ -65,42 +65,16 @@ function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
 }
 
 function HeroActions({ ctx }: { ctx: ClientPageCtx }) {
-  const canLog = ctx.canEdit && ctx.data.activities !== null;
   return (
     <div className="ml-quick b2-hero-quick">
-      {ctx.canEdit && ctx.card !== null && (
-        <ClientNewOpportunity
-          clientId={ctx.client.id}
-          clientName={ctx.client.name}
-        />
+      {ctx.allowed.includes("chat") && (
+        <Link href={hrefOf("J2", { id: ctx.client.id })}>Συνομιλία</Link>
       )}
-      {canLog && (
-        <NoteToggle
-          clientId={ctx.client.id}
-          rows={(ctx.data.activities ?? []).slice(0, 3)}
-          kinds={ctx.data.lists?.activityKinds ?? []}
-          openOpportunities={ctx.d.logOpportunities}
-        />
-      )}
+      <Link href={hrefOf("B2", { id: ctx.client.id, tab: "details" })}>
+        Επεξεργασία
+      </Link>
       <MoreMenu ctx={ctx} />
     </div>
-  );
-}
-
-// Η γραμμή σύνοψης: Συμφωνία · Χρωστά · Επόμενο, ό,τι υπάρχει. Το καθένα ανοίγει την καρτέλα του.
-function HeaderFacts({ ctx }: { ctx: ClientPageCtx }) {
-  const facts = headerFacts(factsInputOf(ctx));
-  if (facts.length === 0) return null;
-  return (
-    <ul className="b2-facts-line" aria-label="Με μια ματιά">
-      {facts.map((fact) => (
-        <li key={fact.label} data-tone={fact.tone}>
-          <a href={hrefOf("B2", { id: ctx.client.id, tab: fact.tab })}>
-            <span>{fact.label}</span> <strong>{fact.value}</strong>
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -125,8 +99,12 @@ export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
             <Badge tone="strong">{ctx.d.stage}</Badge>
           )}
           {place.length > 0 && <span>{place.join(" · ")}</span>}
+          {ctx.allowed.includes("users") && (
+            <Suspense fallback={null}>
+              <PortalStatus clientId={ctx.client.id} />
+            </Suspense>
+          )}
         </div>
-        <HeaderFacts ctx={ctx} />
       </div>
       <HeroActions ctx={ctx} />
     </header>

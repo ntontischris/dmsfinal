@@ -11,11 +11,6 @@
   background: var(--brand-rec); vertical-align: middle;
 }
 
-& .b2-note-form {
-  flex-basis: 100%; display: grid; gap: var(--space-2); padding: var(--space-3);
-  border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface);
-}
-
 /* Μενού «⋯»: Μεταβίβαση, Ιστορικό, Διαγραφή */
 & .b2-menu { position: relative; }
 & .b2-menu > summary {

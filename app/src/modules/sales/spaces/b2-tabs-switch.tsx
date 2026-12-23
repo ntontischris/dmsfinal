@@ -11,6 +11,8 @@ export interface TabLink {
   label: string;
   href: string;
   count: number | null;
+  // Δεν φαίνεται στη σειρά· ανοίγει από σύνδεσμο (π.χ. το «Επεξεργασία» της κεφαλίδας).
+  isHidden?: boolean;
 }
 
 interface ClientTabsSwitchProps {
@@ -65,7 +67,9 @@ export function ClientTabsSwitch({
     <div className="b2" onClickCapture={handleClickCapture}>
       {children}
       <nav className="tabs b2-tabs" aria-label="Ενότητες Πελάτη">
-        {tabs.map((tab) => (
+        {tabs
+          .filter((tab) => !tab.isHidden)
+          .map((tab) => (
           <a
             key={tab.id}
             className="tab"

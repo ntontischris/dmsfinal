@@ -1,17 +1,19 @@
-import { SpacesClientSends, sendsCaps } from "@/modules/notifications";
-import { ErrorNotice } from "@/spaces/screens/shared";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { hrefOf } from "@/spaces/data/screens";
+import { ErrorNotice, fmtMoney } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
-import { ActivityLog } from "./b2-activity-log";
-import { Fold, Line, Lines, Sub } from "./b2-box";
+import { BoxLinks, Sub } from "./b2-box";
 import { ClientContact } from "./b2-contact";
-import { factsInputOf, type ClientPageCtx } from "./b2-context";
-import { attentionItems } from "./b2-facts";
+import type { ClientPageCtx } from "./b2-context";
+import { loadClientInvoices } from "./b2-invoices";
+import { invoiceTotals } from "./b2-numbers";
 import { ClientPlace } from "./b2-place";
-import { ClientReminders } from "./b2-reminders";
-import { ChatLink } from "./b2-sections";
+import { loadProductionRows } from "./b2-productions";
 
-// Η καρτέλα «Σήμερα» (ό,τι θέλει προσοχή, κινήσεις, υπενθυμίσεις, συνομιλία) και τα «Στοιχεία» του Πελάτη.
+// Η «Επισκόπηση» (νούμερα, στοιχεία επικοινωνίας, πρόσφατη δραστηριότητα) και τα «Στοιχεία» της Επεξεργασίας.
 
 const dash = (value: string): string => (value === "" ? "—" : value);
 
@@ -62,91 +64,119 @@ export function Details({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-// Ό,τι θέλει προσοχή τώρα· κάθε γραμμή ανοίγει το ίδιο το Τιμολόγιο, την Ευκαιρία ή τη Συμφωνία.
-function Attention({ ctx }: { ctx: ClientPageCtx }) {
-  const items = attentionItems(factsInputOf(ctx));
+function Tile({ label, value, isLate }: { label: string; value: string; isLate?: boolean }) {
   return (
-    <Sub id="b2-attention" title="Θέλει προσοχή">
-      {items.length === 0 ? (
-        <p className="ml-empty">Όλα εντάξει.</p>
-      ) : (
-        <Lines label="Θέλει προσοχή">
-          {items.map((item) => (
-            <Line
-              key={item.key}
-              mark={item.mark}
-              isUrgent={item.tone === "late"}
-              title={item.title}
-              href={item.href}
-              sub={item.sub}
-              amount={item.amount}
-            />
-          ))}
-        </Lines>
+    <div data-tone={isLate ? "late" : undefined}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+// Τα τέσσερα νούμερα του παλιού DMS: Παραγωγές, Τιμολογήθηκαν, Πληρώθηκαν, Ανεξόφλητο. Τα χρήματα μόνο για όποιον
+// βλέπει τα Τιμολόγια (το Ανεξόφλητο και σε όποιον βλέπει μόνο την Καρτέλα)· το Ανεξόφλητο είναι το υπόλοιπο της Καρτέλας (υπέρ του Πελάτη = «Πίστωση»).
+async function Numbers({ ctx }: { ctx: ClientPageCtx }) {
+  const seesMoney = ctx.tabs.includes("invoices");
+  const seesInvoices = seesMoney && ctx.data.ledgerFull;
+  const seesProductions = ctx.tabs.includes("productions");
+  const [productions, invoices] = await Promise.all([
+    seesProductions ? loadProductionRows(ctx.client.id, ctx.client.name) : null,
+    seesInvoices ? loadClientInvoices(ctx.client.id) : null,
+  ]);
+  const totals = invoices === null ? null : invoiceTotals(invoices);
+  const balance = ctx.data.ledger?.balance ?? null;
+  if (productions === null && totals === null && balance === null) return null;
+  return (
+    <dl className="b2-numbers">
+      {productions !== null && (
+        <Tile label="Παραγωγές" value={String(productions.length)} />
       )}
+      {totals !== null && (
+        <>
+          <Tile label="Τιμολογήθηκαν" value={fmtMoney(totals.invoiced)} />
+          <Tile label="Πληρώθηκαν" value={fmtMoney(totals.paid)} />
+        </>
+      )}
+      {seesMoney && balance !== null && (
+        <Tile
+          label={balance < 0 ? "Πίστωση" : "Ανεξόφλητο"}
+          value={fmtMoney(Math.abs(balance))}
+          isLate={(ctx.data.ledger?.overdue ?? 0) > 0}
+        />
+      )}
+    </dl>
+  );
+}
+
+const linkOr = (value: string, href: string) =>
+  value ? <a href={href}>{value}</a> : "—";
+
+// Τα στοιχεία επικοινωνίας, μόνο για ανάγνωση· αλλάζουν στην «Επεξεργασία».
+function Contact({ ctx }: { ctx: ClientPageCtx }) {
+  const { client } = ctx;
+  return (
+    <Sub id="b2-reach" title="Στοιχεία επικοινωνίας">
+      <dl className="ml-kv">
+        <dt>Πρόσωπο</dt>
+        <dd>{dash(client.contactName)}</dd>
+        <dt>Email</dt>
+        <dd>{linkOr(client.contactEmail, `mailto:${client.contactEmail}`)}</dd>
+        <dt>Τηλέφωνο</dt>
+        <dd>{linkOr(client.contactPhone, `tel:${client.contactPhone}`)}</dd>
+        <dt>Διεύθυνση</dt>
+        <dd>{dash([client.address, client.city].filter(Boolean).join(", "))}</dd>
+        <dt>ΑΦΜ</dt>
+        <dd>
+          <span className="num">{client.afm ?? "—"}</span>
+        </dd>
+      </dl>
     </Sub>
   );
 }
 
-function Activities({ ctx }: { ctx: ClientPageCtx }) {
-  if (ctx.data.activities === null)
-    return <ErrorNotice what="οι Δραστηριότητες" />;
+const RECENT = 5;
+
+// Οι πέντε τελευταίες κινήσεις, μόνο για ανάγνωση· όλες και η καταγραφή στη «Δραστηριότητα».
+function Recent({ ctx }: { ctx: ClientPageCtx }) {
+  const rows = ctx.data.activities;
   return (
-    <ActivityLog
-      clientId={ctx.client.id}
-      rows={ctx.data.activities}
-      canLog={ctx.canEdit}
-      kinds={ctx.data.lists?.activityKinds ?? []}
-      openOpportunities={ctx.d.logOpportunities}
-      isLines
-    />
+    <Sub id="b2-recent" title="Πρόσφατη δραστηριότητα">
+      {rows === null ? (
+        <ErrorNotice what="οι Δραστηριότητες" />
+      ) : rows.length === 0 ? (
+        <p className="ml-empty">Καμία κίνηση ακόμα.</p>
+      ) : (
+        <ul className="b2-recent">
+          {rows.slice(0, RECENT).map((row) => (
+            <li key={row.id}>
+              <time>{row.when}</time>
+              <span>
+                {row.kind} · {row.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <BoxLinks>
+        <Link href={hrefOf("B2", { id: ctx.client.id, tab: "activity" })}>
+          Όλη η δραστηριότητα
+        </Link>
+      </BoxLinks>
+    </Sub>
   );
 }
 
-// Το «Τι στάλθηκε» μένει μαζεμένο· ανοιχτό μόνο όταν ο Χρήστης φιλτράρει.
-const isFiltering = (ctx: ClientPageCtx): boolean =>
-  ctx.sendsFilter.state !== "all" || ctx.sendsFilter.channel !== null;
-
-// «Σήμερα»: αριστερά ό,τι θέλει προσοχή και οι κινήσεις, δεξιά υπενθυμίσεις, συνομιλία και τι στάλθηκε.
+// Η Επισκόπηση, όπως στο παλιό DMS: πάνω τα νούμερα, αριστερά τα στοιχεία, δεξιά η πρόσφατη δραστηριότητα.
 export function Overview({ ctx }: { ctx: ClientPageCtx }) {
-  const has = (tab: "chat" | "activities" | "dispatches") =>
-    ctx.allowed.includes(tab);
   return (
-    <div className="b2-split">
-      <div className="b2-overview-col">
-        <Attention ctx={ctx} />
-        {has("activities") && (
-          <Sub id="b2-log" title="Τελευταίες κινήσεις">
-            <Activities ctx={ctx} />
-          </Sub>
-        )}
+    <>
+      <Suspense fallback={null}>
+        <Numbers ctx={ctx} />
+      </Suspense>
+      <div className="b2-split">
+        <Contact ctx={ctx} />
+        {ctx.allowed.includes("activities") && <Recent ctx={ctx} />}
       </div>
-      <div className="b2-overview-col">
-        {ctx.data.reminders !== null && (
-          <Sub id="b2-reminders" title="Υπενθυμίσεις μου">
-            <ClientReminders
-              clientId={ctx.client.id}
-              reminders={ctx.data.reminders}
-            />
-          </Sub>
-        )}
-        {has("chat") && (
-          <Sub id="b2-chat" title="Συνομιλία με τον Πελάτη">
-            <ChatLink clientId={ctx.client.id} />
-          </Sub>
-        )}
-        {has("dispatches") && (
-          <Sub id="b2-sent">
-            <Fold label="Τι στάλθηκε" isOpen={isFiltering(ctx)}>
-              <SpacesClientSends
-                clientId={ctx.client.id}
-                hasHistoryLink={sendsCaps(ctx.viewer).canView}
-                filter={ctx.sendsFilter}
-              />
-            </Fold>
-          </Sub>
-        )}
-      </div>
-    </div>
+    </>
   );
 }

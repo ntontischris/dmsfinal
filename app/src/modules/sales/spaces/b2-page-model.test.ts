@@ -123,27 +123,35 @@ describe("currentTabOf", () => {
     "ledger",
   ]);
 
-  it("should list the five tabs in order", () => {
-    expect(all).toEqual(["overview", "sales", "productions", "money", "details"]);
+  it("should list the tabs of the old client page in order, with Edit last", () => {
+    expect(all).toEqual([
+      "overview",
+      "productions",
+      "invoices",
+      "agreements",
+      "activity",
+      "details",
+    ]);
   });
 
   it.each([
     ["overview", "overview"],
     ["summary", "overview"],
+    ["opportunities", "overview"],
     ["details", "details"],
+    ["edit", "details"],
     ["users", "details"],
-    ["people", "details"],
-    ["opportunities", "sales"],
-    ["work", "sales"],
-    ["sales", "sales"],
-    ["agreements", "sales"],
     ["productions", "productions"],
-    ["finance", "money"],
-    ["ledger", "money"],
-    ["comms", "overview"],
-    ["chat", "overview"],
-    ["activities", "overview"],
-    ["dispatches", "overview"],
+    ["projects", "productions"],
+    ["invoices", "invoices"],
+    ["ledger", "invoices"],
+    ["finance", "invoices"],
+    ["agreements", "agreements"],
+    ["contracts", "agreements"],
+    ["activity", "activity"],
+    ["chat", "activity"],
+    ["activities", "activity"],
+    ["dispatches", "activity"],
   ])("should open the tab of ?tab=%s (%s)", (param, tab) => {
     expect(currentTabOf(param, all)).toBe(tab);
   });
@@ -152,8 +160,8 @@ describe("currentTabOf", () => {
     expect(currentTabOf(undefined, all)).toBe("overview");
     expect(currentTabOf("nope", all)).toBe("overview");
     const granted = clientTabsFor(["details", "opportunities", "agreements"]);
-    expect(granted).toEqual(["overview", "sales", "details"]);
+    expect(granted).toEqual(["overview", "agreements", "details"]);
     expect(currentTabOf("ledger", granted)).toBe("overview");
-    expect(currentTabOf("agreements", granted)).toBe("sales");
+    expect(currentTabOf("agreements", granted)).toBe("agreements");
   });
 });

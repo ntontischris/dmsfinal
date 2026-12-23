@@ -10,7 +10,6 @@ import {
   type B2OpportunityRow,
   type B2Tab,
 } from "./b2-adapter";
-import type { FactsInput } from "./b2-facts";
 import type { Loaded } from "./b2-load";
 import {
   nextStepOf,
@@ -90,18 +89,3 @@ export function deriveClientPage(p: ClientPageInput): ClientDerived {
     isOwner: isOwner(p.viewer),
   };
 }
-
-// Ό,τι χρειάζονται η γραμμή σύνοψης και το «Θέλει προσοχή»· Χρήματα και Παραγωγές μόνο για όποιον τα βλέπει.
-export const factsInputOf = (ctx: ClientPageCtx): FactsInput => {
-  const seesMoney = ctx.tabs.includes("money");
-  return {
-    clientId: ctx.client.id,
-    next: ctx.d.next,
-    agreements: ctx.data.agreements,
-    ledger: seesMoney ? ctx.data.ledger : null,
-    overdueInvoices: seesMoney ? ctx.data.overdueInvoices : null,
-    filming: ctx.tabs.includes("productions") ? ctx.d.filming : undefined,
-    today: ctx.today,
-    clientName: ctx.client.name,
-  };
-};

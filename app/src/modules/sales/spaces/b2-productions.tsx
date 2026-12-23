@@ -16,8 +16,8 @@ import { ProductionLines, type B2ProductionRow } from "./b2-sections";
 // Οι Παραγωγές της B2 φορτώνουν μόνες τους (σε Suspense), για να μην περιμένει η υπόλοιπη σελίδα.
 
 // Η ανάγνωση των Παραγωγών δεν φιλτράρει ανά Πελάτη· κρατάμε του Πελάτη εδώ (λίγες Παραγωγές συνολικά). Μία φορά ανά
-// σελίδα (cache): τις δείχνουν και η Επισκόπηση και οι Παραγωγές. Πρώτα οι εφάπαξ, μετά η νεότερη Περίοδος.
-const loadRows = cache(
+// σελίδα (cache): τις μετρά και η Επισκόπηση. Πρώτα οι εφάπαξ, μετά η νεότερη Περίοδος.
+export const loadProductionRows = cache(
   async (
     clientId: string,
     clientName: string,
@@ -59,7 +59,7 @@ interface ClientRef {
 }
 
 export async function ProductionsSection({ clientId, clientName }: ClientRef) {
-  const rows = await loadRows(clientId, clientName);
+  const rows = await loadProductionRows(clientId, clientName);
   if (rows === null) return <Failed />;
   const open = rows.filter((row) => row.isOpen);
   const closed = rows.filter((row) => !row.isOpen);

@@ -3,19 +3,27 @@ import { Suspense, type ReactNode } from "react";
 
 import { SpacesClientUsers } from "@/modules/access";
 import { SpacesGdprClientSection } from "@/modules/gdpr";
+import { SpacesClientSends, sendsCaps } from "@/modules/notifications";
 import { hrefOf } from "@/spaces/data/screens";
-import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
+import { ErrorNotice } from "@/spaces/screens/shared";
 
-import { BoxLinks, Fold, Line, Lines, Sub } from "./b2-box";
+import { ActivityLog } from "./b2-activity-log";
+import { BoxLinks, Sub } from "./b2-box";
 import type { ClientPageCtx } from "./b2-context";
-import type { LedgerEntry } from "./b2-load";
+import { InvoicesSection, LedgerEntryLines } from "./b2-invoices";
 import { Details, Overview } from "./b2-overview";
-import { CLIENT_TAB_LABELS, type ClientTab } from "./b2-page-model";
-import { AgreementLines, OpportunityLines } from "./b2-sections";
+import {
+  CLIENT_TAB_LABELS,
+  HIDDEN_TABS,
+  type ClientTab,
+} from "./b2-page-model";
 import { ProductionsSection } from "./b2-productions";
+import { ClientReminders } from "./b2-reminders";
+import { AgreementLines } from "./b2-sections";
 import { ClientTabsSwitch } from "./b2-tabs-switch";
 
-// Η Σελίδα Πελάτη κάτω από την κεφαλίδα: πέντε καρτέλες (Σήμερα, Πωλήσεις, Παραγωγές, Χρήματα, Στοιχεία). Η αλλαγή καρτέλας δεν ξαναφορτώνει τη σελίδα· ο σύνδεσμος ?tab= μένει για ανανέωση.
+// Η Σελίδα Πελάτη κάτω από την κεφαλίδα, όπως στο παλιό DMS: Επισκόπηση, Παραγωγές, Τιμολόγια, Συμφωνίες,
+// Δραστηριότητα· η Επεξεργασία ανοίγει από την κεφαλίδα. Η αλλαγή καρτέλας δεν ξαναφορτώνει τη σελίδα.
 
 interface TabProps {
   ctx: ClientPageCtx;
@@ -25,7 +33,7 @@ function People({ ctx }: TabProps) {
   const hasUsers = ctx.allowed.includes("users");
   if (!hasUsers && !ctx.d.isOwner) return null;
   return (
-    <Sub id="b2-people" title="Άνθρωποι">
+    <Sub id="b2-people" title="Portal και GDPR">
       {hasUsers && (
         <SpacesClientUsers
           clientId={ctx.client.id}
@@ -38,129 +46,88 @@ function People({ ctx }: TabProps) {
   );
 }
 
-// «Πωλήσεις»: οι Ευκαιρίες (ανοιχτές πάνω, κλειστές μαζεμένες) και οι Συμφωνίες, η ίδια ιστορία πώλησης.
-function SalesTab({ ctx }: TabProps) {
-  const { rows, openRows } = ctx.d;
-  const closed = rows.filter((row) => !openRows.includes(row));
-  return (
-    <>
-      <Sub id="b2-opportunities" title="Ευκαιρίες">
-        {/* «Νέα Ευκαιρία» είναι στην κεφαλίδα της σελίδας. */}
-        {rows.length === 0 && (
-          <p className="muted">Καμία Ευκαιρία για αυτόν τον Πελάτη.</p>
-        )}
-        {openRows.length > 0 && <OpportunityLines rows={openRows} />}
-        <Fold
-          label="Κλειστές"
-          count={closed.length}
-          isOpen={openRows.length === 0}
-        >
-          <OpportunityLines rows={closed} />
-        </Fold>
-        <BoxLinks>
-          <Link href={hrefOf("B3")}>Όλο το Pipeline</Link>
-        </BoxLinks>
-      </Sub>
-      {ctx.data.agreements !== null && (
-        <Sub id="b2-agreements" title="Συμφωνίες">
-          <AgreementLines
-            agreements={ctx.data.agreements}
-            clientName={ctx.client.name}
-          />
-          <BoxLinks>
-            <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
-          </BoxLinks>
-        </Sub>
-      )}
-    </>
-  );
-}
-
 function ProductionsTab({ ctx }: TabProps) {
   return (
     <Sub id="b2-productions">
-      <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
-        <ProductionsSection
-          clientId={ctx.client.id}
-          clientName={ctx.client.name}
-        />
-      </Suspense>
+      <ProductionsSection
+        clientId={ctx.client.id}
+        clientName={ctx.client.name}
+      />
     </Sub>
   );
 }
 
-// Τα ληξιπρόθεσμα μπαίνουν πρώτα, ως γραμμές με την κόκκινη τελεία.
-function OverdueInvoices({ ctx }: { ctx: ClientPageCtx }) {
-  const items = ctx.data.overdueInvoices ?? [];
-  if (items.length === 0) return null;
+function InvoicesTab({ ctx }: TabProps) {
   return (
-    <Lines label="Ληξιπρόθεσμα Τιμολόγια">
-      {items.map((item) => (
-        <Line
-          key={item.id}
-          mark="!"
-          isUrgent
-          tag="Ληξιπρόθεσμο"
-          title={`Τιμολόγιο ${item.number}`}
-          href={hrefOf("I8", { id: item.id })}
-          sub={item.dueDate ? `έληγε ${fmtDate(item.dueDate)}` : undefined}
-          amount={fmtMoney(item.remaining)}
-        />
-      ))}
-    </Lines>
-  );
-}
-
-function LedgerLines({ entries }: { entries: readonly LedgerEntry[] }) {
-  return (
-    <Lines label="Κινήσεις">
-      {entries.map((entry, index) => (
-        <Line
-          key={`${entry.date}-${index}`}
-          mark={entry.debit > 0 ? "+" : "−"}
-          tag={fmtDate(entry.date)}
-          title={entry.label}
-          amount={
-            <>
-              {entry.debit > 0
-                ? `+${fmtMoney(entry.debit)}`
-                : `−${fmtMoney(entry.credit)}`}
-              <small>υπόλοιπο {fmtMoney(entry.running)}</small>
-            </>
-          }
-        />
-      ))}
-    </Lines>
-  );
-}
-
-const RECENT_ENTRIES = 5;
-
-// Η Καρτέλα Πελάτη μέσα στη σελίδα: ληξιπρόθεσμα, οι πέντε τελευταίες κινήσεις (νεότερη πρώτη) και οι παλιότερες
-// μαζεμένες. Το υπόλοιπο το λέει το κουτάκι «Χρωστά».
-function MoneyTab({ ctx }: TabProps) {
-  const entries = [...ctx.data.ledgerEntries].reverse();
-  const older = entries.slice(RECENT_ENTRIES);
-  return (
-    <Sub id="b2-ledger">
-      <OverdueInvoices ctx={ctx} />
-      <h3 className="b2-sub-title">Τελευταίες κινήσεις</h3>
-      {entries.length === 0 ? (
-        <p className="ml-empty">Καμία κίνηση ακόμα.</p>
+    <Sub id="b2-invoices">
+      {ctx.data.ledgerFull ? (
+        <InvoicesSection clientId={ctx.client.id} />
       ) : (
-        <LedgerLines entries={entries.slice(0, RECENT_ENTRIES)} />
-      )}
-      <Fold label="Παλιότερες κινήσεις" count={older.length}>
-        <LedgerLines entries={older} />
-      </Fold>
-      {ctx.data.ledgerFull && (
-        <BoxLinks>
-          <Link href={hrefOf("I5", { client: ctx.client.id })}>
-            Άνοιγμα της Καρτέλας Πελάτη
-          </Link>
-        </BoxLinks>
+        <LedgerEntryLines entries={ctx.data.ledgerEntries} />
       )}
     </Sub>
+  );
+}
+
+// Μία καρτέλα για Συμβόλαιο και Συμφωνία (στο νέο DMS είναι το ίδιο έγγραφο): η ενεργή πάνω, με την υπογραφή της.
+function AgreementsTab({ ctx }: TabProps) {
+  return (
+    <Sub id="b2-agreements">
+      <AgreementLines
+        agreements={ctx.data.agreements ?? []}
+        clientName={ctx.client.name}
+      />
+      <BoxLinks>
+        <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
+      </BoxLinks>
+    </Sub>
+  );
+}
+
+function Activities({ ctx }: TabProps) {
+  if (ctx.data.activities === null)
+    return <ErrorNotice what="οι Δραστηριότητες" />;
+  return (
+    <ActivityLog
+      clientId={ctx.client.id}
+      rows={ctx.data.activities}
+      canLog={ctx.canEdit}
+      kinds={ctx.data.lists?.activityKinds ?? []}
+      openOpportunities={ctx.d.logOpportunities}
+      isLines
+    />
+  );
+}
+
+// Αριστερά όλο το ιστορικό (και η καταγραφή), δεξιά οι Υπενθυμίσεις μου και τα αυτόματα email που στάλθηκαν.
+function ActivityTab({ ctx }: TabProps) {
+  return (
+    <div className="b2-split">
+      {ctx.allowed.includes("activities") && (
+        <Sub id="b2-log" title="Δραστηριότητα">
+          <Activities ctx={ctx} />
+        </Sub>
+      )}
+      <div className="b2-overview-col">
+        {ctx.data.reminders !== null && (
+          <Sub id="b2-reminders" title="Υπενθυμίσεις μου">
+            <ClientReminders
+              clientId={ctx.client.id}
+              reminders={ctx.data.reminders}
+            />
+          </Sub>
+        )}
+        {ctx.allowed.includes("dispatches") && (
+          <Sub id="b2-sent" title="Τι στάλθηκε (αυτόματα email)">
+            <SpacesClientSends
+              clientId={ctx.client.id}
+              hasHistoryLink={sendsCaps(ctx.viewer).canView}
+              filter={ctx.sendsFilter}
+            />
+          </Sub>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -175,18 +142,15 @@ function DetailsTab({ ctx }: TabProps) {
 
 const PANELS: Readonly<Record<ClientTab, (props: TabProps) => ReactNode>> = {
   overview: Overview,
-  sales: SalesTab,
   productions: ProductionsTab,
-  money: MoneyTab,
+  invoices: InvoicesTab,
+  agreements: AgreementsTab,
+  activity: ActivityTab,
   details: DetailsTab,
 };
 
-// Ο αριθμός δίπλα στην καρτέλα, όπου λέει κάτι: ανοιχτές Ευκαιρίες.
-const countOf = (ctx: ClientPageCtx, tab: ClientTab): number | null =>
-  tab === "sales" && ctx.d.openRows.length > 0 ? ctx.d.openRows.length : null;
-
 // Όλες οι καρτέλες αποδίδονται μία φορά· η αλλαγή γίνεται στον browser (ClientTabsSwitch). Ό,τι φέρνει δικά του
-// δεδομένα (Παραγωγές, Τι στάλθηκε, Χρήστες) έρχεται μέσα σε Suspense, για να μην καθυστερεί την κεφαλίδα.
+// δεδομένα (Παραγωγές, Τιμολόγια, Τι στάλθηκε, Χρήστες) έρχεται μέσα σε Suspense, για να μην καθυστερεί την κεφαλίδα.
 export function ClientTabs({
   ctx,
   current,
@@ -200,7 +164,8 @@ export function ClientTabs({
     id: tab,
     label: CLIENT_TAB_LABELS[tab],
     href: hrefOf("B2", { id: ctx.client.id, tab }),
-    count: countOf(ctx, tab),
+    count: null,
+    isHidden: HIDDEN_TABS.includes(tab),
   }));
   const panels = Object.fromEntries(
     ctx.tabs.map((tab) => {

@@ -11,18 +11,20 @@
 & .b2-hero h1 { overflow-wrap: anywhere; }
 & .b2-hero-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; font-size: var(--text-sm); color: var(--color-text-muted); }
 
-/* Η γραμμή σύνοψης της κεφαλίδας: Συμφωνία · Χρωστά · Επόμενο. Κίτρινο = λήγει σύντομα, REC τελεία = πέρασε. */
-& .b2-facts-line { position: relative; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: 0; padding: .7rem 0 0; list-style: none; border-top: 1px solid color-mix(in oklab, var(--brand-periwinkle) 14%, transparent); font-size: var(--text-sm); }
-& .b2-facts-line a { text-decoration: none; color: var(--color-text); }
-& .b2-facts-line a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-& .b2-facts-line span { color: var(--color-text-muted); }
-& .b2-facts-line strong { font-weight: 700; font-variant-numeric: tabular-nums; }
-& .b2-facts-line [data-tone='soon'] strong { color: color-mix(in oklab, var(--brand-yellow) var(--panel-ink-mix), var(--color-text)); }
-& .b2-facts-line [data-tone='late'] span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: .4rem; border-radius: 50%; background: var(--brand-rec); vertical-align: middle; }
+/* Τα νούμερα της Επισκόπησης (όπως στο παλιό DMS): τέσσερα κουτάκια, μεγάλο νούμερο, αχνή ετικέτα. */
+& .b2-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
+& .b2-numbers > div { padding: var(--space-3) var(--space-4); border-radius: 18px; border: 1px solid color-mix(in oklab, var(--brand-periwinkle) 14%, transparent); background: color-mix(in oklab, var(--panel-deep) 70%, transparent); }
+& .b2-numbers dt { font-size: var(--text-xs); color: var(--color-text-muted); }
+& .b2-numbers dd { margin: 2px 0 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+& .b2-numbers [data-tone='late'] dd { color: color-mix(in oklab, var(--brand-rec) 70%, var(--color-text)); }
+/* Πρόσφατη δραστηριότητα: ημερομηνία αχνά, μετά τι έγινε. */
+& .b2-recent { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+& .b2-recent li { display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--space-2); }
+& .b2-recent time { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+/* Το «Πρόσκληση στο portal» της κεφαλίδας: μικρό κουμπί δίπλα στην πόλη. */
+& .b2-portal-invite { padding: 1px var(--space-2); border-radius: 999px; border: 1px solid color-mix(in oklab, var(--brand-periwinkle) 45%, transparent); font-size: var(--text-xs); text-decoration: none; color: var(--color-text); }
 & .b2-hero > .ml-quick { flex-wrap: wrap; justify-content: flex-end; }
 /* Ανοιχτή φόρμα «Νέα Ευκαιρία» ή «Πρόσθεσε σημείωση»: τα κουμπιά πιάνουν όλο το πλάτος της κεφαλίδας. */
-& .b2-hero:has(.new-lead, .b2-note-form) > .ml-quick { flex-basis: 100%; justify-content: flex-start; }
-& .b2-hero .ml-quick > .new-lead, & .b2-hero .ml-quick > .b2-note-form { flex-basis: 100%; }
 
 /* Οι επτά καρτέλες (χάπια, όπως όλες οι καρτέλες του κελύφους) και ο πίνακας της τρέχουσας */
 & .b2-tabs { margin: 0; }
@@ -57,7 +59,7 @@
 & .b2-line-row .ml-amount small { display: block; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 500; }
 & .b2-line-below { grid-column: 1 / -1; min-width: 0; }
 
-/* Στήλη με πολλά κουτιά (Σήμερα), χωρίς διαχωριστικές γραμμές ανάμεσα */
+/* Στήλη με πολλά κουτιά (Δραστηριότητα), χωρίς διαχωριστικές γραμμές ανάμεσα */
 & .b2-overview-col { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 & .b2-split .b2-sub + .b2-sub { padding-top: 0; border-top: 0; }
 /* Δύο στήλες σε φαρδιά οθόνη (Επικοινωνία, Στοιχεία) */

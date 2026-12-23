@@ -1,5 +1,5 @@
 import { listAgreements, type AgreementRow } from "@/modules/agreements";
-import { getInvoices, getLedger } from "@/modules/finance";
+import { getLedger } from "@/modules/finance";
 
 import { getActivityLookups, listSalesLists } from "../queries-lists";
 import {
@@ -37,13 +37,6 @@ type LedgerData = Extract<
 >["data"];
 export type LedgerEntry = LedgerData["entries"][number];
 
-export interface OverdueInvoice {
-  id: string;
-  number: string;
-  remaining: number;
-  dueDate: string | null;
-}
-
 export interface Loaded {
   opportunities: Opportunity[];
   agreements: AgreementRow[] | null;
@@ -51,8 +44,6 @@ export interface Loaded {
   ledgerEntries: LedgerEntry[];
   // false = ο πωλητής βλέπει μόνο την Καρτέλα του δικού του Πελάτη (d11), όχι τις σελίδες των Οικονομικών.
   ledgerFull: boolean;
-  // null = δεν υπάρχουν ληξιπρόθεσμα, δεν τα βλέπει ή δεν φόρτωσαν.
-  overdueInvoices: OverdueInvoice[] | null;
   nextFilming: string | null;
   lists: SalesLists | null;
   assignable: Awaited<ReturnType<typeof listAssignableUsers>> | null;
@@ -84,21 +75,6 @@ const ledgerOf = (data: LedgerData) => ({
   hasEntries: data.entries.length > 0,
 });
 
-// Τα ληξιπρόθεσμα Τιμολόγια του Πελάτη με αριθμό. Ζητούνται μαζί με τα υπόλοιπα (όχι μετά την Καρτέλα), για να μην
-// προστίθεται ένας γύρος αναμονής· φαίνονται μόνο όταν η Καρτέλα λέει ότι υπάρχουν.
-async function loadOverdue(clientId: string): Promise<OverdueInvoice[] | null> {
-  const invoices = await getInvoices("overdue");
-  if (!invoices.ok) return null;
-  return invoices.data.items
-    .filter((item) => item.clientId === clientId)
-    .map((item) => ({
-      id: item.id,
-      number: item.number,
-      remaining: item.remaining,
-      dueDate: item.dueDate,
-    }));
-}
-
 async function loadActivities(
   clientId: string,
   who: ActivityWho,
@@ -127,7 +103,6 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
     activities,
     renewal,
     reminders,
-    overdueInvoices,
   ] = await Promise.all([
     listClientOpportunities(client.id),
     rights.agreements ? listAgreements({ clientId: client.id }) : null,
@@ -141,7 +116,6 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
       : null,
     getClientRenewalDue(client.id),
     listMyClientReminders(client.id),
-    rights.ledger && input.isLedgerFull ? loadOverdue(client.id) : null,
   ]);
   const overview = overviews.ok ? overviews.data[0] : undefined;
   const failed = [
@@ -157,8 +131,6 @@ export async function loadClient(input: LoadInput): Promise<Loaded> {
     ledger: ledger?.ok ? ledgerOf(ledger.data) : null,
     ledgerEntries: ledger?.ok ? ledger.data.entries : [],
     ledgerFull: input.isLedgerFull,
-    overdueInvoices:
-      ledger?.ok && ledger.data.overdue > 0 ? overdueInvoices : null,
     nextFilming: overview?.nextFilming ?? null,
     lists: lists.ok ? lists.data : null,
     assignable,
