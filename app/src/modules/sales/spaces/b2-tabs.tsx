@@ -3,23 +3,19 @@ import { Suspense, type ReactNode } from "react";
 
 import { SpacesClientUsers } from "@/modules/access";
 import { SpacesGdprClientSection } from "@/modules/gdpr";
-import { SpacesClientSends, sendsCaps } from "@/modules/notifications";
 import { hrefOf } from "@/spaces/data/screens";
-import { ErrorNotice, fmtDate, fmtMoney } from "@/spaces/screens/shared";
+import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
 
-import { ActivityLog } from "./b2-activity-log";
 import { BoxLinks, Fold, Line, Lines, Sub } from "./b2-box";
 import type { ClientPageCtx } from "./b2-context";
 import type { LedgerEntry } from "./b2-load";
 import { Details, Overview } from "./b2-overview";
 import { CLIENT_TAB_LABELS, type ClientTab } from "./b2-page-model";
-import { AgreementLines, ChatLink, OpportunityLines } from "./b2-sections";
+import { AgreementLines, OpportunityLines } from "./b2-sections";
 import { ProductionsSection } from "./b2-productions";
-import { ClientReminders } from "./b2-reminders";
 import { ClientTabsSwitch } from "./b2-tabs-switch";
 
-// Η Σελίδα Πελάτη κάτω από την κεφαλίδα: επτά καρτέλες (Επισκόπηση, Ευκαιρίες, Συμφωνίες, Παραγωγές, Χρήματα,
-// Επικοινωνία, Στοιχεία). Η αλλαγή καρτέλας δεν ξαναφορτώνει τη σελίδα· ο σύνδεσμος ?tab= μένει για ανανέωση.
+// Η Σελίδα Πελάτη κάτω από την κεφαλίδα: πέντε καρτέλες (Σήμερα, Πωλήσεις, Παραγωγές, Χρήματα, Στοιχεία). Η αλλαγή καρτέλας δεν ξαναφορτώνει τη σελίδα· ο σύνδεσμος ?tab= μένει για ανανέωση.
 
 interface TabProps {
   ctx: ClientPageCtx;
@@ -42,41 +38,41 @@ function People({ ctx }: TabProps) {
   );
 }
 
-function OpportunitiesTab({ ctx }: TabProps) {
+// «Πωλήσεις»: οι Ευκαιρίες (ανοιχτές πάνω, κλειστές μαζεμένες) και οι Συμφωνίες, η ίδια ιστορία πώλησης.
+function SalesTab({ ctx }: TabProps) {
   const { rows, openRows } = ctx.d;
   const closed = rows.filter((row) => !openRows.includes(row));
   return (
-    <Sub id="b2-opportunities">
-      {/* «Νέα Ευκαιρία» είναι στην κεφαλίδα της σελίδας. */}
-      {rows.length === 0 && (
-        <p className="muted">Καμία Ευκαιρία για αυτόν τον Πελάτη.</p>
+    <>
+      <Sub id="b2-opportunities" title="Ευκαιρίες">
+        {/* «Νέα Ευκαιρία» είναι στην κεφαλίδα της σελίδας. */}
+        {rows.length === 0 && (
+          <p className="muted">Καμία Ευκαιρία για αυτόν τον Πελάτη.</p>
+        )}
+        {openRows.length > 0 && <OpportunityLines rows={openRows} />}
+        <Fold
+          label="Κλειστές"
+          count={closed.length}
+          isOpen={openRows.length === 0}
+        >
+          <OpportunityLines rows={closed} />
+        </Fold>
+        <BoxLinks>
+          <Link href={hrefOf("B3")}>Όλο το Pipeline</Link>
+        </BoxLinks>
+      </Sub>
+      {ctx.data.agreements !== null && (
+        <Sub id="b2-agreements" title="Συμφωνίες">
+          <AgreementLines
+            agreements={ctx.data.agreements}
+            clientName={ctx.client.name}
+          />
+          <BoxLinks>
+            <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
+          </BoxLinks>
+        </Sub>
       )}
-      {openRows.length > 0 && <OpportunityLines rows={openRows} />}
-      <Fold
-        label="Κλειστές"
-        count={closed.length}
-        isOpen={openRows.length === 0}
-      >
-        <OpportunityLines rows={closed} />
-      </Fold>
-      <BoxLinks>
-        <Link href={hrefOf("B3")}>Όλο το Pipeline</Link>
-      </BoxLinks>
-    </Sub>
-  );
-}
-
-function AgreementsTab({ ctx }: TabProps) {
-  return (
-    <Sub id="b2-agreements">
-      <AgreementLines
-        agreements={ctx.data.agreements ?? []}
-        clientName={ctx.client.name}
-      />
-      <BoxLinks>
-        <Link href={hrefOf("D1")}>Όλες οι Συμφωνίες</Link>
-      </BoxLinks>
-    </Sub>
+    </>
   );
 }
 
@@ -90,60 +86,6 @@ function ProductionsTab({ ctx }: TabProps) {
         />
       </Suspense>
     </Sub>
-  );
-}
-
-function Activities({ ctx }: { ctx: ClientPageCtx }) {
-  if (ctx.data.activities === null)
-    return <ErrorNotice what="οι Δραστηριότητες" />;
-  return (
-    <ActivityLog
-      clientId={ctx.client.id}
-      rows={ctx.data.activities}
-      canLog={ctx.canEdit}
-      kinds={ctx.data.lists?.activityKinds ?? []}
-      openOpportunities={ctx.d.logOpportunities}
-      isLines
-    />
-  );
-}
-
-// Αριστερά οι Δραστηριότητες (εκεί γράφεις), δίπλα η Συνομιλία και το Τι στάλθηκε.
-function CommsTab({ ctx }: TabProps) {
-  const has = (tab: "chat" | "activities" | "dispatches") =>
-    ctx.allowed.includes(tab);
-  return (
-    <div className="b2-split">
-      {has("activities") && (
-        <Sub id="b2-log" title="Δραστηριότητες">
-          <Activities ctx={ctx} />
-        </Sub>
-      )}
-      <div className="b2-overview-col">
-        {ctx.data.reminders !== null && (
-          <Sub id="b2-reminders" title="Υπενθυμίσεις μου">
-            <ClientReminders
-              clientId={ctx.client.id}
-              reminders={ctx.data.reminders}
-            />
-          </Sub>
-        )}
-        {has("chat") && (
-          <Sub id="b2-chat" title="Συνομιλία με τον Πελάτη">
-            <ChatLink clientId={ctx.client.id} />
-          </Sub>
-        )}
-        {has("dispatches") && (
-          <Sub id="b2-sent" title="Τι στάλθηκε">
-            <SpacesClientSends
-              clientId={ctx.client.id}
-              hasHistoryLink={sendsCaps(ctx.viewer).canView}
-              filter={ctx.sendsFilter}
-            />
-          </Sub>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -233,20 +175,15 @@ function DetailsTab({ ctx }: TabProps) {
 
 const PANELS: Readonly<Record<ClientTab, (props: TabProps) => ReactNode>> = {
   overview: Overview,
-  opportunities: OpportunitiesTab,
-  agreements: AgreementsTab,
+  sales: SalesTab,
   productions: ProductionsTab,
   money: MoneyTab,
-  comms: CommsTab,
   details: DetailsTab,
 };
 
-// Ο αριθμός δίπλα στην καρτέλα, όπου λέει κάτι: ανοιχτές Ευκαιρίες, Συμφωνίες.
-const countOf = (ctx: ClientPageCtx, tab: ClientTab): number | null => {
-  if (tab === "opportunities") return ctx.d.openRows.length;
-  if (tab === "agreements") return ctx.data.agreements?.length ?? null;
-  return null;
-};
+// Ο αριθμός δίπλα στην καρτέλα, όπου λέει κάτι: ανοιχτές Ευκαιρίες.
+const countOf = (ctx: ClientPageCtx, tab: ClientTab): number | null =>
+  tab === "sales" && ctx.d.openRows.length > 0 ? ctx.d.openRows.length : null;
 
 // Όλες οι καρτέλες αποδίδονται μία φορά· η αλλαγή γίνεται στον browser (ClientTabsSwitch). Ό,τι φέρνει δικά του
 // δεδομένα (Παραγωγές, Τι στάλθηκε, Χρήστες) έρχεται μέσα σε Suspense, για να μην καθυστερεί την κεφαλίδα.

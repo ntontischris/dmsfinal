@@ -96,7 +96,8 @@ export function Fold({
   children,
 }: {
   label: string;
-  count: number;
+  // Χωρίς πλήθος: μόνο ο τίτλος (π.χ. «Τι στάλθηκε», που φορτώνει μόνο του).
+  count?: number;
   isOpen?: boolean;
   children: ReactNode;
 }) {
@@ -104,7 +105,8 @@ export function Fold({
   return (
     <details className="b2-fold" open={isOpen}>
       <summary>
-        {label} <span className="b2-tab-count">{count}</span>
+        {label}{" "}
+        {count !== undefined && <span className="b2-tab-count">{count}</span>}
       </summary>
       {children}
     </details>

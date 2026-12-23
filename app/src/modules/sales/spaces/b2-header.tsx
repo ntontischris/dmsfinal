@@ -7,14 +7,15 @@ import { Badge } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
 import { initialsOf } from "./b2-box";
-import type { ClientPageCtx } from "./b2-context";
+import { factsInputOf, type ClientPageCtx } from "./b2-context";
 import { ClientDelete } from "./b2-delete";
+import { headerFacts } from "./b2-facts";
 import { ClientNewOpportunity } from "./b2-new-opportunity";
 import { NoteToggle } from "./b2-note";
 import { ClientTransfer } from "./b2-transfer";
 
-// Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): όνομα, Πόλη, Υπεύθυνος και σχέση (το στάδιο) σε μία
-// γραμμή· δεξιά «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
+// Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): όνομα, στάδιο (μικρή ετικέτα, αλλάζει μόνο του),
+// Πόλη και Υπεύθυνος, και από κάτω η γραμμή σύνοψης· δεξιά «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
 // Συγχώνευση διπλών, Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
 
 function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
@@ -86,21 +87,20 @@ function HeroActions({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-// Υποψήφιος → Πρόταση → Συμφωνία (→ Ανανέωση), μικρά δίπλα στον Υπεύθυνο· το στάδιο αλλάζει μόνο του.
-function Relationship({ ctx }: { ctx: ClientPageCtx }) {
-  if (ctx.isReadOnly) return null;
+// Η γραμμή σύνοψης: Συμφωνία · Χρωστά · Επόμενο, ό,τι υπάρχει. Το καθένα ανοίγει την καρτέλα του.
+function HeaderFacts({ ctx }: { ctx: ClientPageCtx }) {
+  const facts = headerFacts(factsInputOf(ctx));
+  if (facts.length === 0) return null;
   return (
-    <ol className="b2-steps" aria-label="Σχέση με τον Πελάτη">
-      {ctx.d.steps.map((step) => (
-        <li
-          key={step.label}
-          data-state={step.state}
-          aria-current={step.state === "current" ? "step" : undefined}
-        >
-          {step.label}
+    <ul className="b2-facts-line" aria-label="Με μια ματιά">
+      {facts.map((fact) => (
+        <li key={fact.label} data-tone={fact.tone}>
+          <a href={hrefOf("B2", { id: ctx.client.id, tab: fact.tab })}>
+            <span>{fact.label}</span> <strong>{fact.value}</strong>
+          </a>
         </li>
       ))}
-    </ol>
+    </ul>
   );
 }
 
@@ -117,12 +117,16 @@ export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
         <span className="ml-hero-mono">{initialsOf(ctx.client.name)}</span>
       </span>
       <div className="b2-hero-text">
-        {ctx.isReadOnly && <Badge>Μόνο ανάγνωση</Badge>}
         <h1>{ctx.client.name}</h1>
         <div className="b2-hero-sub">
+          {ctx.isReadOnly ? (
+            <Badge>Μόνο ανάγνωση</Badge>
+          ) : (
+            <Badge tone="strong">{ctx.d.stage}</Badge>
+          )}
           {place.length > 0 && <span>{place.join(" · ")}</span>}
-          <Relationship ctx={ctx} />
         </div>
+        <HeaderFacts ctx={ctx} />
       </div>
       <HeroActions ctx={ctx} />
     </header>

@@ -1,15 +1,17 @@
-import { Suspense } from "react";
+import { SpacesClientSends, sendsCaps } from "@/modules/notifications";
+import { ErrorNotice } from "@/spaces/screens/shared";
 
 import { NO_MANAGER_LABEL } from "../labels";
-import { Sub } from "./b2-box";
-import { CardItem } from "./b2-cards";
+import { ActivityLog } from "./b2-activity-log";
+import { Fold, Line, Lines, Sub } from "./b2-box";
 import { ClientContact } from "./b2-contact";
-import type { ClientPageCtx } from "./b2-context";
-import { overviewCards, type OverviewCard } from "./b2-facts";
+import { factsInputOf, type ClientPageCtx } from "./b2-context";
+import { attentionItems } from "./b2-facts";
 import { ClientPlace } from "./b2-place";
-import { ProductionsCard } from "./b2-productions";
+import { ClientReminders } from "./b2-reminders";
+import { ChatLink } from "./b2-sections";
 
-// Η καρτέλα «Επισκόπηση» (μεγάλες καρτέλες, μία ανά κατηγορία) και τα «Στοιχεία» του Πελάτη.
+// Η καρτέλα «Σήμερα» (ό,τι θέλει προσοχή, κινήσεις, υπενθυμίσεις, συνομιλία) και τα «Στοιχεία» του Πελάτη.
 
 const dash = (value: string): string => (value === "" ? "—" : value);
 
@@ -60,44 +62,91 @@ export function Details({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-const LOADING: OverviewCard = {
-  label: "Παραγωγές",
-  value: "…",
-  hint: "",
-  tab: "productions",
-  tone: "empty",
-};
-
-// Μία μεγάλη καρτέλα ανά κατηγορία· πατώντας ανοίγει η λίστα της. Οι Παραγωγές φορτώνουν χωριστά (Suspense), τρίτες.
-export function Overview({ ctx }: { ctx: ClientPageCtx }) {
-  const cards = overviewCards({
-    next: ctx.d.next,
-    openOpportunities: ctx.d.openRows.length,
-    agreements: ctx.data.agreements,
-    ledger: ctx.tabs.includes("money") ? ctx.data.ledger : null,
-    activities: ctx.data.activities,
-    reminders: ctx.data.reminders,
-    today: ctx.today,
-    clientName: ctx.client.name,
-  });
-  const cut = cards.findIndex(
-    (card) => card.tab !== "opportunities" && card.tab !== "agreements",
-  );
-  const head = cut === -1 ? cards : cards.slice(0, cut);
-  const tail = cut === -1 ? [] : cards.slice(cut);
+// Ό,τι θέλει προσοχή τώρα· κάθε γραμμή ανοίγει το ίδιο το Τιμολόγιο, την Ευκαιρία ή τη Συμφωνία.
+function Attention({ ctx }: { ctx: ClientPageCtx }) {
+  const items = attentionItems(factsInputOf(ctx));
   return (
-    <ul className="b2-cards" aria-label="Επισκόπηση">
-      {head.map((card) => (
-        <CardItem key={card.label} ctx={ctx} card={card} />
-      ))}
-      {ctx.tabs.includes("productions") && (
-        <Suspense fallback={<CardItem ctx={ctx} card={LOADING} />}>
-          <ProductionsCard ctx={ctx} />
-        </Suspense>
+    <Sub id="b2-attention" title="Θέλει προσοχή">
+      {items.length === 0 ? (
+        <p className="ml-empty">Όλα εντάξει.</p>
+      ) : (
+        <Lines label="Θέλει προσοχή">
+          {items.map((item) => (
+            <Line
+              key={item.key}
+              mark={item.mark}
+              isUrgent={item.tone === "late"}
+              title={item.title}
+              href={item.href}
+              sub={item.sub}
+              amount={item.amount}
+            />
+          ))}
+        </Lines>
       )}
-      {tail.map((card) => (
-        <CardItem key={card.label} ctx={ctx} card={card} />
-      ))}
-    </ul>
+    </Sub>
+  );
+}
+
+function Activities({ ctx }: { ctx: ClientPageCtx }) {
+  if (ctx.data.activities === null)
+    return <ErrorNotice what="οι Δραστηριότητες" />;
+  return (
+    <ActivityLog
+      clientId={ctx.client.id}
+      rows={ctx.data.activities}
+      canLog={ctx.canEdit}
+      kinds={ctx.data.lists?.activityKinds ?? []}
+      openOpportunities={ctx.d.logOpportunities}
+      isLines
+    />
+  );
+}
+
+// Το «Τι στάλθηκε» μένει μαζεμένο· ανοιχτό μόνο όταν ο Χρήστης φιλτράρει.
+const isFiltering = (ctx: ClientPageCtx): boolean =>
+  ctx.sendsFilter.state !== "all" || ctx.sendsFilter.channel !== null;
+
+// «Σήμερα»: αριστερά ό,τι θέλει προσοχή και οι κινήσεις, δεξιά υπενθυμίσεις, συνομιλία και τι στάλθηκε.
+export function Overview({ ctx }: { ctx: ClientPageCtx }) {
+  const has = (tab: "chat" | "activities" | "dispatches") =>
+    ctx.allowed.includes(tab);
+  return (
+    <div className="b2-split">
+      <div className="b2-overview-col">
+        <Attention ctx={ctx} />
+        {has("activities") && (
+          <Sub id="b2-log" title="Τελευταίες κινήσεις">
+            <Activities ctx={ctx} />
+          </Sub>
+        )}
+      </div>
+      <div className="b2-overview-col">
+        {ctx.data.reminders !== null && (
+          <Sub id="b2-reminders" title="Υπενθυμίσεις μου">
+            <ClientReminders
+              clientId={ctx.client.id}
+              reminders={ctx.data.reminders}
+            />
+          </Sub>
+        )}
+        {has("chat") && (
+          <Sub id="b2-chat" title="Συνομιλία με τον Πελάτη">
+            <ChatLink clientId={ctx.client.id} />
+          </Sub>
+        )}
+        {has("dispatches") && (
+          <Sub id="b2-sent">
+            <Fold label="Τι στάλθηκε" isOpen={isFiltering(ctx)}>
+              <SpacesClientSends
+                clientId={ctx.client.id}
+                hasHistoryLink={sendsCaps(ctx.viewer).canView}
+                filter={ctx.sendsFilter}
+              />
+            </Fold>
+          </Sub>
+        )}
+      </div>
+    </div>
   );
 }

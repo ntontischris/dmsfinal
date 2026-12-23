@@ -10,30 +10,15 @@
 & .b2-hero-text { flex: 1 1 22rem; min-width: 0; }
 & .b2-hero h1 { overflow-wrap: anywhere; }
 & .b2-hero-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; font-size: var(--text-sm); color: var(--color-text-muted); }
-& .b2-hero-sub .b2-steps > li { padding: 1px var(--space-2); font-size: var(--text-xs); }
 
-/* Οι μεγάλες καρτέλες της Επισκόπησης (όπως τα ράφια των «Χρημάτων»): κίτρινο = λήγει σύντομα, REC τελεία = πέρασε */
-& .b2-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(17rem, calc((100% - 2 * var(--space-4)) / 3))), 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-& .b2-card {
-  --c: var(--brand-periwinkle);
-  display: flex; flex-direction: column; gap: .3rem; height: 100%; min-height: 9.5rem; box-sizing: border-box; padding: 1.1rem 1.25rem; border-radius: 22px;
-  text-decoration: none; color: var(--color-text); border: 1px solid color-mix(in oklab, var(--c) 18%, transparent);
-  background: linear-gradient(160deg, color-mix(in oklab, var(--panel-deep) 80%, transparent), color-mix(in oklab, var(--panel-midnight) 80%, transparent));
-  transition: border-color .25s, transform .25s;
-}
-& a.b2-card:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--c) 55%, transparent); }
-& a.b2-card:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
-& .b2-card[data-tone='soon'] { --c: var(--brand-yellow); }
-& .b2-card[data-tone='late'] { --c: var(--brand-rec); border-color: color-mix(in oklab, var(--c) 40%, transparent); }
-& .b2-card-label { font-size: var(--text-xs); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--color-text-muted); }
-& a.b2-card .b2-card-label::after { content: '→'; float: right; letter-spacing: 0; }
-& .b2-card[data-tone='late'] .b2-card-label::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: .45rem; border-radius: 50%; background: var(--brand-rec); vertical-align: middle; }
-& .b2-card-value { margin-top: .15rem; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-& .b2-card[data-tone='empty'] .b2-card-value { font-weight: 600; color: var(--color-text-muted); }
-& .b2-card-hint { font-size: var(--text-sm); overflow-wrap: anywhere; }
-& .b2-card-detail { font-size: .8rem; color: var(--color-text-muted); overflow-wrap: anywhere; }
-& .b2-card[data-tone='soon'] .b2-card-hint { color: color-mix(in oklab, var(--brand-yellow) var(--panel-ink-mix), var(--color-text)); }
-@media (prefers-reduced-motion: reduce) { & .b2-card { transition: none; } & a.b2-card:hover { transform: none; } }
+/* Η γραμμή σύνοψης της κεφαλίδας: Συμφωνία · Χρωστά · Επόμενο. Κίτρινο = λήγει σύντομα, REC τελεία = πέρασε. */
+& .b2-facts-line { position: relative; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: 0; padding: .7rem 0 0; list-style: none; border-top: 1px solid color-mix(in oklab, var(--brand-periwinkle) 14%, transparent); font-size: var(--text-sm); }
+& .b2-facts-line a { text-decoration: none; color: var(--color-text); }
+& .b2-facts-line a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+& .b2-facts-line span { color: var(--color-text-muted); }
+& .b2-facts-line strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+& .b2-facts-line [data-tone='soon'] strong { color: color-mix(in oklab, var(--brand-yellow) var(--panel-ink-mix), var(--color-text)); }
+& .b2-facts-line [data-tone='late'] span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: .4rem; border-radius: 50%; background: var(--brand-rec); vertical-align: middle; }
 & .b2-hero > .ml-quick { flex-wrap: wrap; justify-content: flex-end; }
 /* Ανοιχτή φόρμα «Νέα Ευκαιρία» ή «Πρόσθεσε σημείωση»: τα κουμπιά πιάνουν όλο το πλάτος της κεφαλίδας. */
 & .b2-hero:has(.new-lead, .b2-note-form) > .ml-quick { flex-basis: 100%; justify-content: flex-start; }
@@ -72,7 +57,7 @@
 & .b2-line-row .ml-amount small { display: block; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 500; }
 & .b2-line-below { grid-column: 1 / -1; min-width: 0; }
 
-/* Στήλη με πολλά κουτιά (Επικοινωνία), χωρίς διαχωριστικές γραμμές ανάμεσα */
+/* Στήλη με πολλά κουτιά (Σήμερα), χωρίς διαχωριστικές γραμμές ανάμεσα */
 & .b2-overview-col { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 & .b2-split .b2-sub + .b2-sub { padding-top: 0; border-top: 0; }
 /* Δύο στήλες σε φαρδιά οθόνη (Επικοινωνία, Στοιχεία) */

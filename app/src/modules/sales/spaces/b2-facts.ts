@@ -1,171 +1,155 @@
 import type { AgreementRow } from "@/modules/agreements";
+import { hrefOf } from "@/spaces/data/screens";
 import { fmtDate, fmtMoney } from "@/spaces/screens/shared";
 
-import type { ClientReminder } from "../types";
-import type { B2ActivityRow } from "./activity-rows";
 import { activeAgreementText, type B2Ledger } from "./b2-adapter";
+import type { OverdueInvoice } from "./b2-load";
 import type { ClientTab, NextStep } from "./b2-page-model";
 
-// Οι μεγάλες καρτέλες της Επισκόπησης, μία ανά κατηγορία: Ευκαιρίες, Συμφωνία, Παραγωγές, Χρωστά, Επικοινωνία,
-// Υπενθυμίσεις. Η καθεμιά λέει ένα νούμερο και το ένα πράγμα που μετράει, και ανοίγει την καρτέλα της (τη λίστα).
-// Ό,τι δεν βλέπει ο Χρήστης λείπει. soon = κίτρινο (λήγει σε 30 μέρες), late = κόκκινη τελεία (πέρασε,
-// ληξιπρόθεσμα), empty = τίποτα, μία λέξη αχνά.
+// Η γραμμή σύνοψης της κεφαλίδας (Συμφωνία · Χρωστά · Επόμενο) και η λίστα «Θέλει προσοχή» του «Σήμερα».
+// Ό,τι δεν υπάρχει ή δεν βλέπει ο Χρήστης λείπει. soon = κίτρινο (λήγει σε 30 μέρες), late = κόκκινη τελεία.
 
-export interface OverviewCard {
+export type Tone = "plain" | "soon" | "late";
+
+export interface HeaderFact {
   label: string;
   value: string;
-  hint: string;
-  // Τρίτη, αχνή γραμμή (π.χ. ο τίτλος της Ευκαιρίας).
-  detail?: string;
   tab: ClientTab;
-  tone: "plain" | "soon" | "late" | "empty";
+  tone: Tone;
 }
 
-export interface CardsInput {
+export interface AttentionItem {
+  key: string;
+  mark: string;
+  title: string;
+  sub: string;
+  amount?: string;
+  // Το στοιχείο (Τιμολόγιο, Ευκαιρία, Συμφωνία) ή η καρτέλα του.
+  href: string;
+  tone: Tone;
+}
+
+export interface FactsInput {
+  clientId: string;
   next: NextStep | null;
-  openOpportunities: number;
   agreements: readonly AgreementRow[] | null;
   ledger: B2Ledger | null;
-  // null = ο Χρήστης δεν βλέπει τις Δραστηριότητες.
-  activities: readonly B2ActivityRow[] | null;
-  reminders: readonly ClientReminder[] | null;
+  overdueInvoices: readonly OverdueInvoice[] | null;
+  // null = κανένα γύρισμα· undefined = ο Χρήστης δεν βλέπει Παραγωγές.
+  filming: string | null | undefined;
   today: string;
   clientName?: string;
 }
 
-const countText = (n: number, one: string, many: string): string =>
-  n === 1 ? `1 ${one}` : `${n} ${many}`;
-
 const MS_PER_DAY = 86_400_000;
 const SOON_DAYS = 30;
 
-// Πόσες ανοιχτές και το πιο κοντινό Επόμενο βήμα· το «πέρασε» το λέει η κόκκινη τελεία.
-function opportunitiesCard({ next, openOpportunities }: CardsInput): OverviewCard {
-  const base = { label: "Ευκαιρίες", tab: "opportunities" as const };
-  if (openOpportunities === 0)
-    return { ...base, value: "Καμία ανοιχτή", hint: "", tone: "empty" };
+const activeOf = (agreements: readonly AgreementRow[] | null) =>
+  agreements?.find((a) => a.state === "active") ?? null;
+
+const daysUntil = (date: string, today: string): number =>
+  Math.round((Date.parse(date) - Date.parse(today)) / MS_PER_DAY);
+
+function agreementFact(input: FactsInput): HeaderFact | null {
+  const active = activeOf(input.agreements);
+  if (!active || !input.agreements) return null;
+  const text =
+    activeAgreementText(input.agreements, input.clientName) ?? active.title;
+  const isSoon =
+    active.endOn !== null && daysUntil(active.endOn, input.today) <= SOON_DAYS;
   return {
-    ...base,
-    value: countText(openOpportunities, "ανοιχτή", "ανοιχτές"),
-    hint: next ? `Επόμενο: ${next.step}, ${next.due}` : "χωρίς Επόμενο βήμα",
-    detail: next?.title,
-    tone: next?.isLate ? "late" : "plain",
+    label: "Συμφωνία",
+    value: active.endOn ? `${text} ως ${fmtDate(active.endOn)}` : text,
+    tab: "sales",
+    tone: isSoon ? "soon" : "plain",
   };
 }
 
-function agreementCard(
-  input: CardsInput,
-  agreements: readonly AgreementRow[],
-): OverviewCard {
-  const { today } = input;
-  const base = { label: "Συμφωνία", tab: "agreements" as const };
-  const active = agreements.find((a) => a.state === "active");
-  if (!active) return { ...base, value: "Καμία", hint: "", tone: "empty" };
-  const value =
-    activeAgreementText(agreements, input.clientName) ?? active.title;
-  if (active.endOn === null)
-    return { ...base, value, hint: "χωρίς λήξη", tone: "plain" };
-  const days = Math.round(
-    (Date.parse(active.endOn) - Date.parse(today)) / MS_PER_DAY,
-  );
-  const left = days === 1 ? "σε 1 μέρα" : `σε ${days} μέρες`;
-  return {
-    ...base,
-    value,
-    hint: `λήγει ${fmtDate(active.endOn)} · ${days < 0 ? "έληξε" : left}`,
-    tone: days <= SOON_DAYS ? "soon" : "plain",
-  };
-}
-
-const debtNote = ({ balance, overdue }: B2Ledger): string | null => {
-  if (balance <= 0) return null;
-  if (overdue === 0) return "τίποτα ληξιπρόθεσμο";
-  return overdue === balance
-    ? "όλα ληξιπρόθεσμα"
-    : `${fmtMoney(overdue)} ληξιπρόθεσμα`;
-};
-
-// Υπόλοιπο υπέρ του Πελάτη: «Πίστωση», όχι «0 €» με εξήγηση από κάτω.
-function moneyCard(ledger: B2Ledger): OverviewCard {
-  const base = { label: "Χρωστά", tab: "money" as const };
-  const hint = [
-    debtNote(ledger),
-    ledger.toInvoice ? `${fmtMoney(ledger.toInvoice)} προς τιμολόγηση` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+// Χρέος μόνο όταν υπάρχει· υπόλοιπο υπέρ του Πελάτη = «Πίστωση».
+function moneyFact(ledger: B2Ledger | null): HeaderFact | null {
+  if (ledger === null || ledger.balance === 0) return null;
   if (ledger.balance < 0)
     return {
-      ...base,
-      value: `Πίστωση ${fmtMoney(-ledger.balance)}`,
-      hint,
+      label: "Πίστωση",
+      value: fmtMoney(-ledger.balance),
+      tab: "money",
       tone: "plain",
     };
   return {
-    ...base,
-    value: fmtMoney(ledger.balance),
-    hint,
-    tone:
-      ledger.overdue > 0 ? "late" : ledger.balance === 0 && !hint ? "empty" : "plain",
+    label: "Χρωστά",
+    value:
+      ledger.overdue > 0
+        ? `${fmtMoney(ledger.balance)} · ${ledger.overdue === ledger.balance ? "ληξιπρόθεσμα" : `${fmtMoney(ledger.overdue)} ληξιπρόθεσμα`}`
+        : fmtMoney(ledger.balance),
+    tab: "money",
+    tone: ledger.overdue > 0 ? "late" : "plain",
   };
 }
 
-// Πόσες ανοιχτές Παραγωγές και το επόμενο γύρισμα (φορτώνουν χωριστά, σε Suspense).
-export function productionsCard(
-  openProductions: number,
-  filming: string | null,
-): OverviewCard {
-  const base = { label: "Παραγωγές", tab: "productions" as const };
-  if (openProductions === 0 && filming === null)
-    return { ...base, value: "Καμία ανοιχτή", hint: "", tone: "empty" };
-  return {
-    ...base,
-    value: countText(openProductions, "ανοιχτή", "ανοιχτές"),
-    hint: filming ? `Γύρισμα ${filming}` : "κανένα γύρισμα",
-    tone: "plain",
-  };
-}
+const nextFact = (next: NextStep | null): HeaderFact | null =>
+  next === null
+    ? null
+    : {
+        label: "Επόμενο",
+        value: `${next.step}, ${next.due}`,
+        tab: "sales",
+        tone: next.isLate ? "late" : "plain",
+      };
 
-// Η τελευταία κίνηση (οι Δραστηριότητες έρχονται νεότερη πρώτη).
-function commsCard(activities: readonly B2ActivityRow[]): OverviewCard {
-  const base = { label: "Επικοινωνία", tab: "comms" as const };
-  const [last] = activities;
-  if (!last) return { ...base, value: "Καμία κίνηση", hint: "", tone: "empty" };
-  return {
-    ...base,
-    value: last.when.split(",")[0] ?? last.when,
-    hint: last.text,
-    detail: `${last.kind} · ${last.by}`,
-    tone: "plain",
-  };
-}
-
-// Οι ανοιχτές «Υπενθύμισέ με»· κόκκινο όταν η πιο κοντινή έφτασε.
-function remindersCard(
-  reminders: readonly ClientReminder[],
-  today: string,
-): OverviewCard {
-  const base = { label: "Υπενθυμίσεις", tab: "comms" as const };
-  const [first] = [...reminders].sort((x, y) =>
-    x.remindOn.localeCompare(y.remindOn),
+export const headerFacts = (input: FactsInput): HeaderFact[] =>
+  [agreementFact(input), moneyFact(input.ledger), nextFact(input.next)].filter(
+    (fact): fact is HeaderFact => fact !== null,
   );
-  if (!first) return { ...base, value: "Καμία", hint: "", tone: "empty" };
+
+const invoiceItems = (invoices: readonly OverdueInvoice[]): AttentionItem[] =>
+  invoices.map((invoice) => ({
+    key: `invoice-${invoice.id}`,
+    mark: "€",
+    title: `Τιμολόγιο ${invoice.number}`,
+    sub: invoice.dueDate ? `έληγε ${fmtDate(invoice.dueDate)}` : "ληξιπρόθεσμο",
+    amount: fmtMoney(invoice.remaining),
+    href: hrefOf("I8", { id: invoice.id }),
+    tone: "late",
+  }));
+
+const nextItem = (next: NextStep): AttentionItem => ({
+  key: "next",
+  mark: "→",
+  title: `${next.step}, ${next.due}`,
+  sub: next.isLate ? `${next.title} · πέρασε` : next.title,
+  href: hrefOf("B4", { id: next.opportunityId }),
+  tone: next.isLate ? "late" : "plain",
+});
+
+function endingItem(input: FactsInput): AttentionItem | null {
+  const active = activeOf(input.agreements);
+  if (!active?.endOn) return null;
+  const days = daysUntil(active.endOn, input.today);
+  if (days > SOON_DAYS) return null;
   return {
-    ...base,
-    value: countText(reminders.length, "ανοιχτή", "ανοιχτές"),
-    hint: `${fmtDate(first.remindOn)} · ${first.note}`,
-    tone: first.remindOn <= today ? "late" : "plain",
+    key: "ending",
+    mark: "!",
+    title: days < 0 ? "Η Συμφωνία έληξε" : "Λήγει η Συμφωνία",
+    sub: `${active.title} · ${fmtDate(active.endOn)}`,
+    href: hrefOf("D2", { id: active.id }),
+    tone: "soon",
   };
 }
 
-// Η σειρά της Επισκόπησης· οι Παραγωγές μπαίνουν τρίτες από τη σελίδα, γιατί φορτώνουν χωριστά.
-export const overviewCards = (input: CardsInput): OverviewCard[] =>
+// Πρώτα τα ληξιπρόθεσμα, μετά το Επόμενο βήμα, η Συμφωνία που λήγει και το επόμενο γύρισμα.
+export const attentionItems = (input: FactsInput): AttentionItem[] =>
   [
-    opportunitiesCard(input),
-    input.agreements === null ? null : agreementCard(input, input.agreements),
-    input.ledger === null ? null : moneyCard(input.ledger),
-    input.activities === null ? null : commsCard(input.activities),
-    input.reminders === null
-      ? null
-      : remindersCard(input.reminders, input.today),
-  ].filter((card): card is OverviewCard => card !== null);
+    ...invoiceItems(input.overdueInvoices ?? []),
+    input.next ? nextItem(input.next) : null,
+    endingItem(input),
+    input.filming
+      ? {
+          key: "filming",
+          mark: "●",
+          title: `Γύρισμα ${input.filming}`,
+          sub: "δες τις Παραγωγές",
+          href: hrefOf("B2", { id: input.clientId, tab: "productions" }),
+          tone: "plain" as const,
+        }
+      : null,
+  ].filter((item): item is AttentionItem => item !== null);
