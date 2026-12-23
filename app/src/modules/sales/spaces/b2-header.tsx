@@ -9,13 +9,12 @@ import { NO_MANAGER_LABEL } from "../labels";
 import { initialsOf } from "./b2-box";
 import type { ClientPageCtx } from "./b2-context";
 import { ClientDelete } from "./b2-delete";
-import { heroFacts, type HeroFact } from "./b2-facts";
 import { ClientNewOpportunity } from "./b2-new-opportunity";
 import { NoteToggle } from "./b2-note";
 import { ClientTransfer } from "./b2-transfer";
 
 // Η κεφαλίδα της Σελίδας Πελάτη στο ύφος των «Χρημάτων» (όπως I5/I8): όνομα, Πόλη, Υπεύθυνος και σχέση (το στάδιο) σε μία
-// γραμμή, και τέσσερα κουτάκια (Επόμενο βήμα, Συμφωνία, Χρωστά, Επόμενο γύρισμα)· δεξιά «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
+// γραμμή· δεξιά «Νέα Ευκαιρία», «Πρόσθεσε σημείωση» και «⋯» (Μεταβίβαση,
 // Συγχώνευση διπλών, Ιστορικό, Διαγραφή ως κείμενο). Οι ροές τους μένουν ίδιες.
 
 function MoreMenu({ ctx }: { ctx: ClientPageCtx }) {
@@ -105,53 +104,6 @@ function Relationship({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-function FactBody({ fact }: { fact: HeroFact }) {
-  return (
-    <>
-      <span className="b2-fact-label">{fact.label}</span>
-      <strong className="b2-fact-value">{fact.value}</strong>
-      {fact.hint && <small className="b2-fact-hint">{fact.hint}</small>}
-    </>
-  );
-}
-
-// Τα τέσσερα κουτάκια· το καθένα ανοίγει την καρτέλα του (το Επόμενο βήμα την Ευκαιρία του), αν τη βλέπει ο Χρήστης.
-function HeroFacts({ ctx }: { ctx: ClientPageCtx }) {
-  const facts = heroFacts({
-    next: ctx.d.next,
-    agreements: ctx.data.agreements,
-    ledger: ctx.tabs.includes("money") ? ctx.data.ledger : null,
-    filming: ctx.tabs.includes("productions")
-      ? ctx.d.filming
-      : undefined,
-    today: ctx.today,
-    clientName: ctx.client.name,
-  });
-  return (
-    <ul className="b2-facts" aria-label="Με μια ματιά">
-      {facts.map((fact) => (
-        <li key={fact.label}>
-          {ctx.tabs.includes(fact.tab) ? (
-            <a
-              className="b2-fact"
-              data-tone={fact.tone}
-              href={
-                fact.href ?? hrefOf("B2", { id: ctx.client.id, tab: fact.tab })
-              }
-            >
-              <FactBody fact={fact} />
-            </a>
-          ) : (
-            <div className="b2-fact" data-tone={fact.tone}>
-              <FactBody fact={fact} />
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
   const place = [
     ctx.client.city,
@@ -173,7 +125,6 @@ export function ClientHero({ ctx }: { ctx: ClientPageCtx }) {
         </div>
       </div>
       <HeroActions ctx={ctx} />
-      <HeroFacts ctx={ctx} />
     </header>
   );
 }

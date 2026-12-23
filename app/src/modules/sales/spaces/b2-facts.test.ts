@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { AgreementRow } from "@/modules/agreements";
 
-import { heroFacts, type FactsInput } from "./b2-facts";
+import {
+  overviewCards,
+  productionsCard,
+  type CardsInput,
+} from "./b2-facts";
 
 const TODAY = "2026-11-14";
 
@@ -34,33 +38,56 @@ const agreement = (overrides: Partial<AgreementRow> = {}): AgreementRow => ({
   ...overrides,
 });
 
-const input = (overrides: Partial<FactsInput> = {}): FactsInput => ({
+const input = (overrides: Partial<CardsInput> = {}): CardsInput => ({
   next: null,
+  openOpportunities: 0,
   agreements: [agreement()],
   ledger: { balance: 0, overdue: 0, toInvoice: null },
-  filming: null,
+  activities: [],
+  reminders: [],
   today: TODAY,
   ...overrides,
 });
 
-const factOf = (label: string, overrides: Partial<FactsInput> = {}) =>
-  heroFacts(input(overrides)).find((fact) => fact.label === label);
+const factOf = (label: string, overrides: Partial<CardsInput> = {}) =>
+  overviewCards(input(overrides)).find((fact) => fact.label === label);
 
-describe("heroFacts", () => {
-  it("δείχνει τα τέσσερα κουτάκια όταν ο Χρήστης τα βλέπει όλα", () => {
-    expect(heroFacts(input()).map((fact) => fact.label)).toEqual([
-      "Επόμενο βήμα",
+describe("overviewCards", () => {
+  it("should show one card per category the user can see", () => {
+    expect(overviewCards(input()).map((fact) => fact.label)).toEqual([
+      "Ευκαιρίες",
       "Συμφωνία",
       "Χρωστά",
-      "Επόμενο γύρισμα",
+      "Επικοινωνία",
+      "Υπενθυμίσεις",
     ]);
   });
 
-  it("κρύβει Συμφωνία, Χρωστά και γύρισμα χωρίς δικαίωμα", () => {
-    const labels = heroFacts(
-      input({ agreements: null, ledger: null, filming: undefined }),
+  it("should hide agreement, money, comms and reminders without the right", () => {
+    const labels = overviewCards(
+      input({ agreements: null, ledger: null, activities: null, reminders: null }),
     ).map((fact) => fact.label);
-    expect(labels).toEqual(["Επόμενο βήμα"]);
+    expect(labels).toEqual(["Ευκαιρίες"]);
+  });
+
+  it("should turn reminders red once the nearest one is due", () => {
+    const due = factOf("Υπενθυμίσεις", {
+      reminders: [
+        { id: "r-2", remindOn: "2026-12-01", note: "Προσφορά" },
+        { id: "r-1", remindOn: "2026-11-14", note: "Κλήση" },
+      ],
+    });
+    expect(due?.value).toBe("2 ανοιχτές");
+    expect(due?.hint).toBe("14/11/2026 · Κλήση");
+    expect(due?.tone).toBe("late");
+    expect(factOf("Υπενθυμίσεις")?.tone).toBe("empty");
+  });
+
+  it("should show the next filming on the productions card", () => {
+    expect(productionsCard(2, "08/01/2027 10:00").hint).toBe(
+      "Γύρισμα 08/01/2027 10:00",
+    );
+    expect(productionsCard(0, null).tone).toBe("empty");
   });
 
   it("Χρωστά: κόκκινο μόνο με ληξιπρόθεσμα", () => {
@@ -105,8 +132,9 @@ describe("heroFacts", () => {
     expect(soon?.hint).toBe("λήγει 01/12/2026 · σε 17 μέρες");
   });
 
-  it("Επόμενο βήμα: κόκκινο όταν πέρασε", () => {
-    const fact = factOf("Επόμενο βήμα", {
+  it("Ευκαιρίες: κόκκινο όταν το Επόμενο βήμα πέρασε", () => {
+    const fact = factOf("Ευκαιρίες", {
+      openOpportunities: 2,
       next: {
         opportunityId: "o-1",
         step: "Κλήση",
@@ -116,9 +144,10 @@ describe("heroFacts", () => {
         isLate: true,
       },
     });
-    expect(fact?.value).toBe("Κλήση, 10/11/2026");
-    expect(fact?.hint).toBe("Ανανέωση");
-    expect(fact?.href).toBe("/app/pipeline/o-1");
+    expect(fact?.value).toBe("2 ανοιχτές");
+    expect(fact?.hint).toBe("Επόμενο: Κλήση, 10/11/2026");
+    expect(fact?.detail).toBe("Ανανέωση");
     expect(fact?.tone).toBe("late");
+    expect(factOf("Ευκαιρίες")?.tone).toBe("empty");
   });
 });

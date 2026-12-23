@@ -15,6 +15,7 @@ import { Details, Overview } from "./b2-overview";
 import { CLIENT_TAB_LABELS, type ClientTab } from "./b2-page-model";
 import { AgreementLines, ChatLink, OpportunityLines } from "./b2-sections";
 import { ProductionsSection } from "./b2-productions";
+import { ClientReminders } from "./b2-reminders";
 import { ClientTabsSwitch } from "./b2-tabs-switch";
 
 // Η Σελίδα Πελάτη κάτω από την κεφαλίδα: επτά καρτέλες (Επισκόπηση, Ευκαιρίες, Συμφωνίες, Παραγωγές, Χρήματα,
@@ -119,6 +120,14 @@ function CommsTab({ ctx }: TabProps) {
         </Sub>
       )}
       <div className="b2-overview-col">
+        {ctx.data.reminders !== null && (
+          <Sub id="b2-reminders" title="Υπενθυμίσεις μου">
+            <ClientReminders
+              clientId={ctx.client.id}
+              reminders={ctx.data.reminders}
+            />
+          </Sub>
+        )}
         {has("chat") && (
           <Sub id="b2-chat" title="Συνομιλία με τον Πελάτη">
             <ChatLink clientId={ctx.client.id} />

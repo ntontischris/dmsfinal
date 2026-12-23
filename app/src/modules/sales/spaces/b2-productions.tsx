@@ -11,6 +11,9 @@ import { ErrorNotice } from "@/spaces/screens/shared";
 
 import { withoutClientName } from "./b2-adapter";
 import { BoxLinks, Fold } from "./b2-box";
+import { CardItem } from "./b2-cards";
+import type { ClientPageCtx } from "./b2-context";
+import { productionsCard } from "./b2-facts";
 import { ProductionLines, type B2ProductionRow } from "./b2-sections";
 
 // Οι Παραγωγές της B2 φορτώνουν μόνες τους (σε Suspense), για να μην περιμένει η υπόλοιπη σελίδα.
@@ -83,27 +86,15 @@ export async function ProductionsSection({ clientId, clientName }: ClientRef) {
   );
 }
 
-const OVERVIEW_MAX = 3;
-
-// Επισκόπηση: μόνο οι ανοιχτές, οι πρώτες τρεις.
-export async function RunningProductions({
-  clientId,
-  clientName,
-}: ClientRef) {
-  const rows = await loadRows(clientId, clientName);
-  if (rows === null) return <Failed />;
-  const open = rows.filter((row) => row.isOpen);
-  if (open.length === 0) return <p className="muted">Καμία ανοιχτή.</p>;
-  return (
-    <>
-      <ProductionLines rows={open.slice(0, OVERVIEW_MAX)} />
-      {open.length > OVERVIEW_MAX && (
-        <BoxLinks>
-          <Link href={hrefOf("B2", { id: clientId, tab: "productions" })}>
-            Και άλλες {open.length - OVERVIEW_MAX}
-          </Link>
-        </BoxLinks>
-      )}
-    </>
-  );
+// Η καρτέλα «Παραγωγές» της Επισκόπησης: πόσες ανοιχτές και το επόμενο γύρισμα.
+export async function ProductionsCard({ ctx }: { ctx: ClientPageCtx }) {
+  const rows = await loadRows(ctx.client.id, ctx.client.name);
+  if (rows === null)
+    return (
+      <li>
+        <Failed />
+      </li>
+    );
+  const open = rows.filter((row) => row.isOpen).length;
+  return <CardItem ctx={ctx} card={productionsCard(open, ctx.d.filming)} />;
 }

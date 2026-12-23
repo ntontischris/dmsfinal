@@ -1,18 +1,15 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
-import { hrefOf } from "@/spaces/data/screens";
-
 import { NO_MANAGER_LABEL } from "../labels";
-import { BoxLinks, Line, Lines, Sub, initialsOf } from "./b2-box";
+import { Sub } from "./b2-box";
+import { CardItem } from "./b2-cards";
 import { ClientContact } from "./b2-contact";
 import type { ClientPageCtx } from "./b2-context";
+import { overviewCards, type OverviewCard } from "./b2-facts";
 import { ClientPlace } from "./b2-place";
-import { RunningProductions } from "./b2-productions";
-import { ClientReminders } from "./b2-reminders";
-import { OpportunityLines } from "./b2-sections";
+import { ProductionsCard } from "./b2-productions";
 
-// Η καρτέλα «Επισκόπηση» (τι τρέχει τώρα, τελευταίες κινήσεις, υπενθυμίσεις) και τα «Στοιχεία» του Πελάτη.
+// Η καρτέλα «Επισκόπηση» (μεγάλες καρτέλες, μία ανά κατηγορία) και τα «Στοιχεία» του Πελάτη.
 
 const dash = (value: string): string => (value === "" ? "—" : value);
 
@@ -63,87 +60,44 @@ export function Details({ ctx }: { ctx: ClientPageCtx }) {
   );
 }
 
-const tabHref = (ctx: ClientPageCtx, tab: string): string =>
-  hrefOf("B2", { id: ctx.client.id, tab });
+const LOADING: OverviewCard = {
+  label: "Παραγωγές",
+  value: "…",
+  hint: "",
+  tab: "productions",
+  tone: "empty",
+};
 
-// «Τρέχει τώρα»: ανοιχτές Ευκαιρίες και Παραγωγές. Συμφωνία, χρέος και γύρισμα τα λένε ήδη τα κουτάκια της κεφαλίδας.
-function RunningNow({ ctx }: { ctx: ClientPageCtx }) {
-  const { openRows } = ctx.d;
-  return (
-    <>
-      <Sub title="Ανοιχτές Ευκαιρίες">
-        {openRows.length === 0 ? (
-          <p className="muted">Καμία ανοιχτή.</p>
-        ) : (
-          <OpportunityLines rows={openRows} />
-        )}
-      </Sub>
-      {ctx.tabs.includes("productions") && (
-        <Sub title="Ανοιχτές Παραγωγές">
-          <Suspense fallback={<p className="ml-empty">Φορτώνουν…</p>}>
-            <RunningProductions
-              clientId={ctx.client.id}
-              clientName={ctx.client.name}
-            />
-          </Suspense>
-        </Sub>
-      )}
-    </>
-  );
-}
-
-function Reminders({ ctx }: { ctx: ClientPageCtx }) {
-  const reminders = ctx.data.reminders;
-  if (reminders === null) return null;
-  return (
-    <Sub title="Υπενθυμίσεις μου">
-      <ClientReminders clientId={ctx.client.id} reminders={reminders} />
-    </Sub>
-  );
-}
-
-// Οι τρεις τελευταίες Δραστηριότητες· όλες στην «Επικοινωνία».
-function Recent({ ctx }: { ctx: ClientPageCtx }) {
-  const rows = ctx.data.activities;
-  if (rows === null) return null;
-  return (
-    <Sub title="Τελευταίες κινήσεις">
-      {rows.length === 0 ? (
-        <p className="ml-empty">Καμία κίνηση ακόμα.</p>
-      ) : (
-        <Lines label="Τελευταίες κινήσεις">
-          {rows.slice(0, 3).map((row) => (
-            <Line
-              key={row.id}
-              mark={initialsOf(row.by)}
-              tag={row.kind}
-              title={row.text}
-              href={
-                ctx.tabs.includes("comms") ? tabHref(ctx, "comms") : undefined
-              }
-              sub={`${row.when} · ${row.by}`}
-            />
-          ))}
-        </Lines>
-      )}
-      {ctx.tabs.includes("comms") && (
-        <BoxLinks>
-          <Link href={tabHref(ctx, "comms")}>Όλη η Επικοινωνία</Link>
-        </BoxLinks>
-      )}
-    </Sub>
-  );
-}
-
-// Σε στήλες, ώστε να χωρά σε μία οθόνη: τι τρέχει, τελευταίες κινήσεις, υπενθυμίσεις.
+// Μία μεγάλη καρτέλα ανά κατηγορία· πατώντας ανοίγει η λίστα της. Οι Παραγωγές φορτώνουν χωριστά (Suspense), τρίτες.
 export function Overview({ ctx }: { ctx: ClientPageCtx }) {
+  const cards = overviewCards({
+    next: ctx.d.next,
+    openOpportunities: ctx.d.openRows.length,
+    agreements: ctx.data.agreements,
+    ledger: ctx.tabs.includes("money") ? ctx.data.ledger : null,
+    activities: ctx.data.activities,
+    reminders: ctx.data.reminders,
+    today: ctx.today,
+    clientName: ctx.client.name,
+  });
+  const cut = cards.findIndex(
+    (card) => card.tab !== "opportunities" && card.tab !== "agreements",
+  );
+  const head = cut === -1 ? cards : cards.slice(0, cut);
+  const tail = cut === -1 ? [] : cards.slice(cut);
   return (
-    <div className="b2-overview">
-      <div className="b2-overview-col">
-        <RunningNow ctx={ctx} />
-      </div>
-      <Recent ctx={ctx} />
-      <Reminders ctx={ctx} />
-    </div>
+    <ul className="b2-cards" aria-label="Επισκόπηση">
+      {head.map((card) => (
+        <CardItem key={card.label} ctx={ctx} card={card} />
+      ))}
+      {ctx.tabs.includes("productions") && (
+        <Suspense fallback={<CardItem ctx={ctx} card={LOADING} />}>
+          <ProductionsCard ctx={ctx} />
+        </Suspense>
+      )}
+      {tail.map((card) => (
+        <CardItem key={card.label} ctx={ctx} card={card} />
+      ))}
+    </ul>
   );
 }
